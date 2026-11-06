@@ -23,10 +23,16 @@
   - [Audio Processing Pipeline (Web Audio API)](#audio-processing-pipeline-web-audio-api)
   - [MKV Container & EBML Parsing Flow](#mkv-container--ebml-parsing-flow)
   - [Cross-Browser Extension Messaging](#cross-browser-extension-messaging)
-- [🔌 Browser Extension Setup](#-browser-extension-setup)
-  - [Building from Source](#building-from-source)
-  - [Installing on Chromium (Chrome / Edge / Brave / Opera / Arc)](#installing-on-chromium-chrome--edge--brave--opera--arc)
-  - [Installing on Mozilla Firefox](#installing-on-mozilla-firefox)
+- [🔌 Installation & Quick Start](#-installation--quick-start)
+  - [Prerequisites](#prerequisites)
+  - [1. Running the Web Application Locally](#1-running-the-web-application-locally)
+  - [2. Building Browser Extensions](#2-building-browser-extensions)
+  - [3. Installing on Chromium (Chrome / Edge / Brave / Opera / Arc)](#3-installing-on-chromium-chrome--edge--brave--opera--arc)
+  - [4. Installing & Testing on Mozilla Firefox](#4-installing--testing-on-mozilla-firefox)
+    - [Method A: Temporary Add-on via `about:debugging` (Rapid Development)](#method-a-temporary-add-on-via-aboutdebugging-rapid-development)
+    - [Method B: Building an `.xpi` Package (Production Distribution)](#method-b-building-an-xpi-package-production-distribution)
+    - [Method C: Testing `.xpi` Permanently in Firefox Developer / Nightly](#method-c-testing-xpi-permanently-in-firefox-developer--nightly)
+    - [Method D: Automated Live-Reload Testing with `web-ext`](#method-d-automated-live-reload-testing-with-web-ext)
 - [⌨️ Keyboard Shortcuts Reference](#️-keyboard-shortcuts-reference)
 - [🎛️ Audio Booster & 5-Band Equalizer](#️-audio-booster--5-band-equalizer)
 - [💬 Subtitles & Synchronization Engine](#-subtitles--synchronization-engine)
@@ -169,13 +175,17 @@ Matroska (`.mkv`) files encapsulate complex video, audio, and subtitle streams. 
 
 ---
 
-## 🔌 Browser Extension Setup
+---
 
-Cine Media Player is engineered to build natively into both **Manifest V3** (for Chrome, Edge, Brave, Arc, Opera) and **Manifest V2** (for Firefox).
+## 🔌 Installation & Quick Start
 
-### Building from Source
+Cine Media Player is engineered to work both as a **standalone web application** and as a **native browser extension** compiled for **Manifest V3** (Chrome, Edge, Brave, Opera, Arc) and **Manifest V2** (Firefox, LibreWolf, Waterfox).
 
-Ensure you have [Node.js](https://nodejs.org/) (v18+) installed.
+### Prerequisites
+
+- **Node.js**: v18.0.0 or later (v20+ recommended)
+- **NPM**: v9.0.0 or later (or `pnpm` / `yarn`)
+- **Git**
 
 ```bash
 # 1. Clone the repository
@@ -184,38 +194,152 @@ cd cine-media-player
 
 # 2. Install dependencies
 npm install
+```
 
-# 3. Build extension bundles
-npm run build:chrome     # Generates dist-chrome/ (Manifest V3)
-npm run build:firefox    # Generates dist-firefox/ (Manifest V2)
-# OR build both:
+---
+
+### 1. Running the Web Application Locally
+
+To start the Vite development server with hot module replacement:
+
+```bash
+npm run dev
+```
+
+Open your browser at **`http://localhost:3000`**. You can immediately drag and drop local MKV/MP4 files, test subtitles, and configure audio filters without installing any extension.
+
+---
+
+### 2. Building Browser Extensions
+
+We provide convenient build scripts for individual targets or all targets simultaneously:
+
+| Target | Command | Output Artifact | Manifest Version |
+| :--- | :--- | :--- | :--- |
+| **Web SPA** | `npm run build` | `dist/` | Standard Web App |
+| **Chromium** | `npm run build:chrome` | `dist-chrome/` | Manifest V3 |
+| **Firefox (Unpacked)** | `npm run build:firefox` | `dist-firefox/` | Manifest V2 |
+| **Firefox (.xpi Package)** | `npm run build:xpi` | `release/*.xpi` | Manifest V2 (Zipped) |
+| **All Platforms** | `npm run build:all` | `dist-chrome/`, `dist-firefox/`, `release/*.xpi` | MV3 + MV2 + XPI |
+
+```bash
+# Build both Chrome MV3 and Firefox MV2 + XPI bundle in one command:
 npm run build:all
 ```
 
 ---
 
-### Installing on Chromium (Chrome / Edge / Brave / Opera / Arc)
+### 3. Installing on Chromium (Chrome / Edge / Brave / Opera / Arc)
 
-1. Open your browser and visit the extensions manager:
+1. Run the Chrome build:
+   ```bash
+   npm run build:chrome
+   ```
+2. Open your browser and navigate to the extension management page:
    - **Google Chrome**: `chrome://extensions`
    - **Microsoft Edge**: `edge://extensions`
-   - **Brave Browser**: `brave://extensions`
+   - **Brave**: `brave://extensions`
    - **Opera**: `opera://extensions`
-2. Toggle on **Developer mode** (usually in the upper-right corner).
-3. Click the **Load unpacked** button.
-4. Select the **`dist-chrome`** directory from the project root.
-5. The **Cine Media Player** icon will appear in your extensions bar!
+3. In the top-right corner, enable **Developer mode**.
+4. Click the **Load unpacked** button.
+5. In the file explorer, select the **`dist-chrome`** folder in the project root.
+6. The **Cine Media Player** extension icon will now appear in your browser toolbar!
 
-> **Tip**: Pin the extension to your toolbar for one-click access to the video sniffer and resume cards.
+> **Tip**: Pin the extension to your toolbar. Right-clicking any web video on YouTube or streaming sites will show **"Play in Cine Media Player"** in the context menu.
 
 ---
 
-### Installing on Mozilla Firefox
+### 4. Installing & Testing on Mozilla Firefox
 
-1. Open Firefox and navigate to `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on...**
-3. Open the **`dist-firefox`** folder in the file picker and select `manifest.json`.
-4. The extension is immediately loaded and active.
+Firefox uses the Matroska/WebM compatible **Manifest V2** specification with Gecko add-on ID settings (`cine-media-player@extension.local`).
+
+#### Method A: Temporary Add-on via `about:debugging` (Rapid Development)
+This is the fastest method for local testing and debugging:
+
+1. Build the Firefox distribution:
+   ```bash
+   npm run build:firefox
+   ```
+2. Open Firefox and type into the address bar:
+   ```text
+   about:debugging#/runtime/this-firefox
+   ```
+3. Click the **Load Temporary Add-on...** button.
+4. Browse to the **`dist-firefox/`** folder in the project and select **`manifest.json`** (or select the `.xpi` file in `release/`).
+5. **Cine Media Player** will appear in the *Temporary Extensions* list:
+   - Click **Inspect** to open Firefox DevTools for background service workers and content scripts.
+   - Click **Reload** whenever you make code modifications.
+
+---
+
+#### Method B: Building an `.xpi` Package (Production Distribution)
+
+An **XPI** (`.xpi`) file is Firefox's native cross-platform installer package (a compressed PKZip archive containing the extension manifest, scripts, and assets).
+
+Run the automated XPI packaging script:
+
+```bash
+npm run build:xpi
+```
+
+This script:
+1. Compiles all React UI components and styles with Vite.
+2. Bundles the background service worker and content script with `esbuild`.
+3. Validates and generates `manifest.json`.
+4. Assembles and compresses everything into **`release/cine-media-player-v1.0.0.xpi`**.
+
+##### Manual / Terminal XPI Creation (Alternative)
+If you prefer building the `.xpi` package manually using terminal tools:
+
+```bash
+# First compile the Firefox assets
+npm run build:firefox
+
+# Option 1: Using the built-in node script
+node scripts/package-xpi.js
+
+# Option 2: Using standard zip command (Linux / macOS)
+cd dist-firefox
+zip -r -FS ../release/cine-media-player.xpi *
+cd ..
+
+# Option 3: Using web-ext (Mozilla's official tool)
+npx web-ext build --source-dir dist-firefox --artifacts-dir release --overwrite-dest
+```
+
+---
+
+#### Method C: Testing `.xpi` Permanently in Firefox Developer / Nightly
+
+*Note: In standard retail Firefox, unsigned `.xpi` files are blocked by default for security. For permanent installation of unsigned `.xpi` builds during development, use **Firefox Developer Edition** or **Firefox Nightly**:*
+
+1. Open **Firefox Developer Edition** or **Firefox Nightly**.
+2. Type `about:config` in the address bar and press <kbd>Enter</kbd> (accept the risk warning).
+3. Search for the preference:
+   ```text
+   xpinstall.signatures.required
+   ```
+4. Double-click it or toggle it to **`false`**.
+5. Now open `about:addons` (or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>).
+6. Click the ⚙️ **Gear icon** in the top right and select **Install Add-on From File...**
+7. Select **`release/cine-media-player-v1.0.0.xpi`**.
+8. Click **Add** when prompted. The add-on will remain permanently installed across browser restarts!
+
+---
+
+#### Method D: Automated Live-Reload Testing with `web-ext`
+
+You can also use Mozilla's official [web-ext](https://github.com/mozilla/web-ext) CLI for live-reload testing:
+
+```bash
+# 1. Build the Firefox bundle
+npm run build:firefox
+
+# 2. Launch Firefox with Cine Media Player pre-installed in an isolated test profile:
+npx web-ext run --source-dir dist-firefox
+```
+
+`web-ext` will automatically launch a dedicated Firefox instance, install the extension, and reload it whenever files in `dist-firefox/` are modified.
 
 ---
 
@@ -304,7 +428,8 @@ cine-media-player/
 │   ├── icon48.png
 │   └── icon128.png
 ├── scripts/                      # Build automation
-│   └── build-extension.js        # Multi-target bundler (Chrome & Firefox)
+│   ├── build-extension.js        # Multi-target bundler (Chrome & Firefox)
+│   └── package-xpi.js            # Automated Firefox .xpi package generator
 ├── src/
 │   ├── browser/                  # Universal Browser API Abstraction
 │   │   ├── browserAPI.ts         # Unified interface for Chrome/Firefox/Web
@@ -349,9 +474,10 @@ cine-media-player/
 | `npm run build` | Builds standard web application bundle into `dist/` |
 | `npm run build:chrome` | Compiles Chrome MV3 extension into `dist-chrome/` |
 | `npm run build:firefox` | Compiles Firefox MV2 extension into `dist-firefox/` |
-| `npm run build:all` | Compiles both Chrome and Firefox distributions |
+| `npm run build:xpi` | Compiles Firefox add-on and packages into `release/*.xpi` |
+| `npm run build:all` | Compiles Chrome, Firefox, and packages the Firefox `.xpi` |
 | `npm run lint` | Runs TypeScript compiler (`tsc --noEmit`) to verify types |
-| `npm run clean` | Removes all compiled output directories |
+| `npm run clean` | Removes all compiled output directories (`dist`, `dist-*`, `release`) |
 
 ---
 
