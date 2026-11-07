@@ -118,85 +118,106 @@ function showVideoSelectionModal(videos: DetectedVideoInfo[]) {
     animation: cineFadeIn 0.2s ease-out;
   `;
 
-  // Filter out probable ads to top non-ads
-  const sortedVideos = [...videos].sort((a, b) => (a.isLikelyAd ? 1 : 0) - (b.isLikelyAd ? 1 : 0));
+  // Header Bar
+  const header = document.createElement('div');
+  header.style.cssText = 'display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;';
 
-  let itemsHtml = sortedVideos
-    .map(
-      (v) => `
-    <div 
-      class="cine-video-option" 
-      data-src="${encodeURIComponent(v.src)}" 
-      data-title="${encodeURIComponent(v.title)}"
-      style="
-        padding: 10px 12px;
-        margin-top: 8px;
-        background: ${v.isLikelyAd ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 240, 255, 0.06)'};
-        border: 1px solid ${v.isLikelyAd ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 240, 255, 0.2)'};
-        border-radius: 10px;
-        cursor: pointer;
-        transition: all 0.15s ease;
-      "
-    >
-      <div style="font-weight: 600; font-size: 13px; color: ${v.isLikelyAd ? '#94a3b8' : '#ffffff'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-        ${v.index}. ${escapeHtml(v.title)} ${v.isLikelyAd ? '<span style="font-size: 10px; color: #f59e0b; margin-left: 4px;">[Ad/Preview]</span>' : ''}
-      </div>
-      <div style="font-size: 11px; color: #00F0FF; margin-top: 4px; opacity: 0.8; font-family: monospace;">
-        ${v.videoWidth && v.videoHeight ? `${v.videoWidth}x${v.videoHeight}` : 'HTML5 Video'} ${v.duration ? `• ${Math.floor(v.duration)}s` : ''}
-      </div>
-    </div>
-  `
-    )
-    .join('');
+  const brandGroup = document.createElement('div');
+  brandGroup.style.cssText = 'display: flex; align-items: center; gap: 8px;';
 
-  container.innerHTML = `
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-size: 14px; font-weight: 700; color: #00F0FF;">CINE MEDIA</span>
-        <span style="font-size: 11px; background: rgba(0, 240, 255, 0.2); color: #00F0FF; padding: 2px 6px; border-radius: 4px; font-weight: bold;">${videos.length} Videos</span>
-      </div>
-      <button id="cine-modal-close" style="background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 0 4px;">&times;</button>
-    </div>
-    <div style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">Select a video to open in Cine Media Player:</div>
-    <div style="max-height: 260px; overflow-y: auto;">
-      ${itemsHtml}
-    </div>
-  `;
+  const brandTitle = document.createElement('span');
+  brandTitle.style.cssText = 'font-size: 14px; font-weight: 700; color: #00F0FF;';
+  brandTitle.textContent = 'CINE MEDIA';
 
-  document.body.appendChild(container);
+  const badge = document.createElement('span');
+  badge.style.cssText = 'font-size: 11px; background: rgba(0, 240, 255, 0.2); color: #00F0FF; padding: 2px 6px; border-radius: 4px; font-weight: bold;';
+  badge.textContent = `${videos.length} Videos`;
 
-  // Bind close button
-  document.getElementById('cine-modal-close')?.addEventListener('click', () => {
+  brandGroup.appendChild(brandTitle);
+  brandGroup.appendChild(badge);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.id = 'cine-modal-close';
+  closeBtn.setAttribute('aria-label', 'Close');
+  closeBtn.style.cssText = 'background: none; border: none; color: #94a3b8; font-size: 18px; cursor: pointer; padding: 0 4px; line-height: 1;';
+  closeBtn.textContent = '×';
+  closeBtn.addEventListener('click', () => {
     container.remove();
   });
 
-  // Bind click handlers
-  container.querySelectorAll('.cine-video-option').forEach((el) => {
-    el.addEventListener('click', () => {
-      const src = decodeURIComponent(el.getAttribute('data-src') || '');
-      const title = decodeURIComponent(el.getAttribute('data-title') || '');
-      if (src) {
-        openInPlayer({ index: 1, src, title });
-        container.remove();
-      }
+  header.appendChild(brandGroup);
+  header.appendChild(closeBtn);
+  container.appendChild(header);
+
+  // Subtitle / Prompt
+  const prompt = document.createElement('div');
+  prompt.style.cssText = 'font-size: 12px; color: #94a3b8; margin-bottom: 8px;';
+  prompt.textContent = 'Select a video to open in Cine Media Player:';
+  container.appendChild(prompt);
+
+  // Video Options List Container
+  const listContainer = document.createElement('div');
+  listContainer.style.cssText = 'max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;';
+
+  // Filter out probable ads to top non-ads
+  const sortedVideos = [...videos].sort((a, b) => (a.isLikelyAd ? 1 : 0) - (b.isLikelyAd ? 1 : 0));
+
+  for (const v of sortedVideos) {
+    const item = document.createElement('div');
+    item.className = 'cine-video-option';
+    item.style.cssText = `
+      padding: 10px 12px;
+      background: ${v.isLikelyAd ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 240, 255, 0.06)'};
+      border: 1px solid ${v.isLikelyAd ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 240, 255, 0.2)'};
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    `;
+
+    // Title Row
+    const titleRow = document.createElement('div');
+    titleRow.style.cssText = `font-weight: 600; font-size: 13px; color: ${v.isLikelyAd ? '#94a3b8' : '#ffffff'}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px;`;
+
+    const titleText = document.createElement('span');
+    titleText.style.cssText = 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
+    titleText.textContent = `${v.index}. ${v.title || 'HTML5 Video Stream'}`;
+    titleRow.appendChild(titleText);
+
+    if (v.isLikelyAd) {
+      const adBadge = document.createElement('span');
+      adBadge.style.cssText = 'font-size: 10px; color: #f59e0b; margin-left: 4px; flex-shrink: 0;';
+      adBadge.textContent = '[Ad/Preview]';
+      titleRow.appendChild(adBadge);
+    }
+    item.appendChild(titleRow);
+
+    // Meta details row
+    const metaRow = document.createElement('div');
+    metaRow.style.cssText = 'font-size: 11px; color: #00F0FF; margin-top: 4px; opacity: 0.8; font-family: monospace;';
+    const dimText = v.videoWidth && v.videoHeight ? `${v.videoWidth}x${v.videoHeight}` : 'HTML5 Video';
+    const durText = v.duration ? ` • ${Math.floor(v.duration)}s` : '';
+    metaRow.textContent = `${dimText}${durText}`;
+    item.appendChild(metaRow);
+
+    // Hover styling
+    item.addEventListener('mouseenter', () => {
+      item.style.background = 'rgba(0, 240, 255, 0.15)';
+      item.style.borderColor = '#00F0FF';
+    });
+    item.addEventListener('mouseleave', () => {
+      item.style.background = v.isLikelyAd ? 'rgba(255, 255, 255, 0.03)' : 'rgba(0, 240, 255, 0.06)';
+      item.style.borderColor = v.isLikelyAd ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 240, 255, 0.2)';
     });
 
-    el.addEventListener('mouseenter', () => {
-      (el as HTMLElement).style.background = 'rgba(0, 240, 255, 0.15)';
-      (el as HTMLElement).style.borderColor = '#00F0FF';
+    // Click handler to open in player
+    item.addEventListener('click', () => {
+      openInPlayer(v);
+      container.remove();
     });
 
-    el.addEventListener('mouseleave', () => {
-      (el as HTMLElement).style.background = 'rgba(0, 240, 255, 0.06)';
-      (el as HTMLElement).style.borderColor = 'rgba(0, 240, 255, 0.2)';
-    });
-  });
-}
+    listContainer.appendChild(item);
+  }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  container.appendChild(listContainer);
+  document.body.appendChild(container);
 }
