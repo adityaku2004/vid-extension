@@ -15,6 +15,9 @@ ext.runtime.onInstalled.addListener(() => {
 
   // Create Context Menus
   try {
+    const manifestVersion = ext.runtime?.getManifest?.()?.manifest_version;
+    const actionContext = manifestVersion === 2 ? 'browser_action' : 'action';
+
     ext.contextMenus.removeAll(() => {
       // Context menu for right-clicking video or audio elements on web pages
       ext.contextMenus.create({
@@ -27,7 +30,7 @@ ext.runtime.onInstalled.addListener(() => {
       ext.contextMenus.create({
         id: 'cine-open-page-player',
         title: 'Open Cine Media Player',
-        contexts: ['page', 'action']
+        contexts: ['page', actionContext]
       });
     });
   } catch (e) {

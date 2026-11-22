@@ -14,9 +14,12 @@ if (fs.existsSync(outDir)) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 
-// 2. Run Vite build to generate web assets into dist
+// 2. Run Vite build to generate web assets into dist (always force production mode)
 console.log('⚡ Compiling React UI and HTML entry points with Vite...');
-execSync('npx vite build', { stdio: 'inherit' });
+execSync('npx vite build', {
+  stdio: 'inherit',
+  env: { ...process.env, NODE_ENV: 'production' }
+});
 
 // 3. Copy Vite dist files to outDir
 console.log(`📋 Copying dist assets to ${outDir}...`);

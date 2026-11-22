@@ -4,6 +4,8 @@
   ext.runtime.onInstalled.addListener(() => {
     console.log("[Background] Cine Media Player Extension installed/updated.");
     try {
+      const manifestVersion = ext.runtime?.getManifest?.()?.manifest_version;
+      const actionContext = manifestVersion === 2 ? "browser_action" : "action";
       ext.contextMenus.removeAll(() => {
         ext.contextMenus.create({
           id: "cine-open-media",
@@ -13,7 +15,7 @@
         ext.contextMenus.create({
           id: "cine-open-page-player",
           title: "Open Cine Media Player",
-          contexts: ["page", "action"]
+          contexts: ["page", actionContext]
         });
       });
     } catch (e) {

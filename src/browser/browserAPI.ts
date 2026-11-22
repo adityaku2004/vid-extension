@@ -45,10 +45,11 @@ export const browserAPI = {
   notifications: {
     show: (title: string, message: string, iconUrl?: string) => {
       try {
-        if (typeof chrome !== 'undefined' && chrome.notifications) {
-          chrome.notifications.create({
+        const ext = typeof browser !== 'undefined' ? browser : typeof chrome !== 'undefined' ? chrome : null;
+        if (ext && ext.notifications) {
+          ext.notifications.create({
             type: 'basic',
-            iconUrl: iconUrl || chrome.runtime?.getURL('icon48.png') || '',
+            iconUrl: iconUrl || ext.runtime?.getURL('icon48.png') || '',
             title,
             message
           });
@@ -75,18 +76,20 @@ export const browserAPI = {
   // Context Menus
   contextMenus: {
     create: (options: any, callback?: () => void) => {
-      if (typeof chrome !== 'undefined' && chrome.contextMenus) {
+      const ext = typeof browser !== 'undefined' ? browser : typeof chrome !== 'undefined' ? chrome : null;
+      if (ext && ext.contextMenus) {
         try {
-          chrome.contextMenus.create(options, callback);
+          ext.contextMenus.create(options, callback);
         } catch (e) {
           console.debug('contextMenus.create error:', e);
         }
       }
     },
     removeAll: (callback?: () => void) => {
-      if (typeof chrome !== 'undefined' && chrome.contextMenus) {
+      const ext = typeof browser !== 'undefined' ? browser : typeof chrome !== 'undefined' ? chrome : null;
+      if (ext && ext.contextMenus) {
         try {
-          chrome.contextMenus.removeAll(callback);
+          ext.contextMenus.removeAll(callback);
         } catch {}
       }
     }
@@ -95,6 +98,14 @@ export const browserAPI = {
   // Commands / Keyboard shortcuts
   commands: {
     getAll: async (): Promise<any[]> => {
+      if (typeof browser !== 'undefined' && browser.commands) {
+        try {
+          const commands = await browser.commands.getAll();
+          return commands || [];
+        } catch {
+          return [];
+        }
+      }
       if (typeof chrome !== 'undefined' && chrome.commands) {
         return new Promise((resolve) => {
           chrome.commands.getAll((commands: any[]) => {
