@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" width="960" height="460" role="img" aria-label="Live Animated Cross-Browser Extension and Player Architecture">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06080f" />
+      <stop offset="100%" stop-color="#0b101d" />
+    </linearGradient>
+    <linearGradient id="cyanBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.06" />
+    </linearGradient>
+    <linearGradient id="violetBox" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.06" />
+    </linearGradient>
+    <marker id="arrowCyan" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#00F0FF" />
+    </marker>
+    <marker id="arrowViolet" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#a78bfa" />
+    </marker>
+    <marker id="arrowEmerald" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#34d399" />
+    </marker>
+
+    <!-- Motion Paths -->
+    <path id="pathTabToBg" d="M 270 120 L 385 120 L 385 190 L 420 190" fill="none" />
+    <path id="pathPopupToBg" d="M 270 300 L 385 300 L 385 230 L 420 230" fill="none" />
+    <path id="pathBgToPlayer" d="M 605 210 L 680 210" fill="none" />
+    <path id="pathPopupToDb" d="M 155 352 L 155 388 L 680 388" fill="none" />
+    <path id="pathPlayerToDb" d="M 800 315 L 800 356" fill="none" />
+  </defs>
+
+  <rect x="4" y="4" width="952" height="452" rx="20" fill="url(#archBg)" stroke="#1e293b" stroke-width="2" />
+
+  <!-- Header -->
+  <g font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+    <text x="30" y="38" font-size="16" font-weight="800" fill="#ffffff">Cross-Browser Extension &amp; Player Runtime Flow</text>
+    <text x="30" y="57" font-size="12" fill="#94a3b8">Live message routing across Chrome MV3, Firefox MV2, and Standalone Web Mode</text>
+    <g transform="translate(790, 22)">
+      <rect x="0" y="0" width="140" height="24" rx="12" fill="#0f172a" stroke="#00F0FF" stroke-opacity="0.4" />
+      <circle cx="14" cy="12" r="4" fill="#00F0FF">
+        <animate attributeName="opacity" values="1;0.2;1" dur="1.2s" repeatCount="indefinite" />
+      </circle>
+      <text x="26" y="16" font-size="10.5" font-weight="700" fill="#67e8f9">LIVE SIGNAL FLOW</text>
+    </g>
+  </g>
+
+  <!-- Node 1: Active Web Tab + Content Script -->
+  <g transform="translate(30, 82)" font-family="ui-sans-serif, -apple-system, sans-serif">
+    <rect x="0" y="0" width="240" height="122" rx="14" fill="url(#cyanBox)" stroke="#00F0FF" stroke-opacity="0.55" stroke-width="1.5" />
+    <text x="16" y="26" font-size="13" font-weight="700" fill="#67e8f9">1. Active Browser Tab</text>
+    <text x="16" y="44" font-size="11" fill="#94a3b8" font-family="ui-monospace, monospace">content.ts (DOM Sniffer)</text>
+    <rect x="14" y="56" width="212" height="52" rx="8" fill="#090d16" stroke="#1e293b" />
+    <text x="24" y="75" font-size="11" fill="#e2e8f0">• Scans &lt;video&gt; &amp; &lt;source&gt;</text>
+    <text x="24" y="94" font-size="11" fill="#e2e8f0">• Safe DOM Picker Modal</text>
+    <!-- Scanning Bar -->
+    <rect x="14" y="56" width="212" height="3" rx="1.5" fill="#00F0FF" opacity="0.7">
+      <animate attributeName="y" values="56;105;56" dur="2.8s" repeatCount="indefinite" />
+    </rect>
+  </g>
+
+  <!-- Node 2: Extension Toolbar Popup -->
+  <g transform="translate(30, 232)" font-family="ui-sans-serif, -apple-system, sans-serif">
+    <rect x="0" y="0" width="240" height="120" rx="14" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.5" />
+    <text x="16" y="26" font-size="13" font-weight="700" fill="#7dd3fc">2. Extension Popup UI</text>
+    <text x="16" y="44" font-size="11" fill="#94a3b8" font-family="ui-monospace, monospace">Popup.tsx (popup.html)</text>
+    <rect x="14" y="56" width="212" height="50" rx="8" fill="#090d16" stroke="#1e293b" />
+    <text x="24" y="75" font-size="11" fill="#e2e8f0">• Continue Watching Cards</text>
+    <text x="24" y="93" font-size="11" fill="#e2e8f0">• Page Scan &amp; Quick Launch</text>
+  </g>
+
+  <!-- Node 3: Background Service Worker -->
+  <g transform="translate(420, 130)" font-family="ui-sans-serif, -apple-system, sans-serif">
+    <rect x="0" y="0" width="185" height="162" rx="16" fill="url(#violetBox)" stroke="#8B5CF6" stroke-opacity="0.7" stroke-width="1.8" />
+    <circle cx="164" cy="20" r="5" fill="#a78bfa">
+      <animate attributeName="r" values="3.5;6;3.5" dur="1.8s" repeatCount="indefinite" />
+    </circle>
+    <text x="16" y="28" font-size="13" font-weight="800" fill="#ddd6fe">3. Background</text>
+    <text x="16" y="46" font-size="11" fill="#c4b5fd" font-family="ui-monospace, monospace">background.ts</text>
+    <line x1="14" y1="58" x2="171" y2="58" stroke="#4c1d95" stroke-width="1" />
+    <text x="16" y="78" font-size="11" fill="#e2e8f0">• Context Menus</text>
+    <text x="16" y="98" font-size="11" fill="#e2e8f0">• Hotkey Commands</text>
+    <text x="16" y="118" font-size="11" fill="#e2e8f0">• Single-Tab Focus</text>
+    <rect x="14" y="130" width="157" height="22" rx="6" fill="#1e1b4b" />
+    <text x="92" y="145" text-anchor="middle" font-size="10" font-weight="700" fill="#a78bfa">MV3 Worker / MV2 Script</text>
+  </g>
+
+  <!-- Node 4: Dedicated Player Tab -->
+  <g transform="translate(680, 82)" font-family="ui-sans-serif, -apple-system, sans-serif">
+    <rect x="0" y="0" width="248" height="232" rx="16" fill="#0f172a" stroke="#00F0FF" stroke-opacity="0.7" stroke-width="1.8" />
+    <text x="16" y="26" font-size="14" font-weight="800" fill="#ffffff">4. Dedicated Player Engine</text>
+    <text x="16" y="44" font-size="11" fill="#67e8f9" font-family="ui-monospace, monospace">player.html → App.tsx</text>
+
+    <!-- Mini Player Mockup inside Node 4 -->
+    <rect x="14" y="56" width="220" height="92" rx="10" fill="#05070c" stroke="#1e293b" />
+    <polygon points="112,84 112,114 138,99" fill="#00F0FF" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.55;0.9" dur="2s" repeatCount="indefinite" />
+    </polygon>
+    <!-- Live Timeline Bar inside Mini Player -->
+    <rect x="24" y="130" width="200" height="5" rx="2.5" fill="#1e293b" />
+    <rect x="24" y="130" width="40" height="5" rx="2.5" fill="#00F0FF">
+      <animate attributeName="width" values="18;190;18" dur="5s" repeatCount="indefinite" />
+    </rect>
+    <circle cx="42" cy="132.5" r="4" fill="#ffffff">
+      <animate attributeName="cx" values="42;214;42" dur="5s" repeatCount="indefinite" />
+    </circle>
+
+    <!-- Sub-modules -->
+    <text x="18" y="170" font-size="11" fill="#cbd5e1">✓ fastSeek() Keyframe Jump</text>
+    <text x="18" y="188" font-size="11" fill="#cbd5e1">✓ MKV EBML Subtitle Extractor</text>
+    <text x="18" y="206" font-size="11" fill="#cbd5e1">✓ 200% Web Audio EQ Boost</text>
+  </g>
+
+  <!-- Node 5: Local Persistence Layer -->
+  <g transform="translate(680, 356)" font-family="ui-sans-serif, -apple-system, sans-serif">
+    <rect x="0" y="0" width="248" height="72" rx="12" fill="#06281e" fill-opacity="0.55" stroke="#10b981" stroke-opacity="0.7" stroke-width="1.5" />
+    <text x="16" y="24" font-size="12.5" font-weight="700" fill="#6ee7b7">5. Private Local Storage</text>
+    <text x="16" y="42" font-size="11" fill="#a7f3d0">IndexedDB • storage.local • File System API</text>
+    <text x="16" y="59" font-size="10" fill="#34d399" font-family="ui-monospace, monospace">Zero External Telemetry (100% Client-Side)</text>
+  </g>
+
+  <!-- Connector Lines -->
+  <g fill="none" stroke-width="2">
+    <path d="M 270 120 L 385 120 L 385 190 L 414 190" stroke="#00F0FF" stroke-opacity="0.55" marker-end="url(#arrowCyan)" />
+    <path d="M 270 300 L 385 300 L 385 230 L 414 230" stroke="#38bdf8" stroke-opacity="0.55" marker-end="url(#arrowCyan)" />
+    <path d="M 605 210 L 672 210" stroke="#a78bfa" stroke-width="2.4" stroke-opacity="0.75" marker-end="url(#arrowViolet)" />
+    <path d="M 155 352 L 155 388 L 672 388" stroke="#10b981" stroke-dasharray="5,4" stroke-opacity="0.55" marker-end="url(#arrowEmerald)" />
+    <path d="M 800 315 L 800 349" stroke="#10b981" stroke-opacity="0.75" marker-end="url(#arrowEmerald)" />
+  </g>
+
+  <!-- Animated Signal Packets -->
+  <circle r="4.5" fill="#00F0FF">
+    <animateMotion dur="2.6s" repeatCount="indefinite">
+      <mpath href="#pathTabToBg" />
+    </animateMotion>
+  </circle>
+  <circle r="4.5" fill="#38bdf8">
+    <animateMotion dur="2.6s" begin="1.1s" repeatCount="indefinite">
+      <mpath href="#pathPopupToBg" />
+    </animateMotion>
+  </circle>
+  <circle r="5" fill="#c4b5fd">
+    <animateMotion dur="1.4s" repeatCount="indefinite">
+      <mpath href="#pathBgToPlayer" />
+    </animateMotion>
+  </circle>
+  <circle r="4" fill="#34d399">
+    <animateMotion dur="3.4s" repeatCount="indefinite">
+      <mpath href="#pathPopupToDb" />
+    </animateMotion>
+  </circle>
+  <circle r="4" fill="#34d399">
+    <animateMotion dur="1.3s" repeatCount="indefinite">
+      <mpath href="#pathPlayerToDb" />
+    </animateMotion>
+  </circle>
+
+  <!-- Label Tags on Connectors -->
+  <g font-family="ui-monospace, monospace" font-size="10" font-weight="600">
+    <rect x="282" y="98" width="94" height="18" rx="4" fill="#090d16" stroke="#1e293b" />
+    <text x="329" y="110" text-anchor="middle" fill="#67e8f9">OPEN_VIDEO_URL</text>
+
+    <rect x="284" y="308" width="90" height="18" rx="4" fill="#090d16" stroke="#1e293b" />
+    <text x="329" y="320" text-anchor="middle" fill="#7dd3fc">DETECT_VIDEOS</text>
+
+    <rect x="610" y="182" width="64" height="18" rx="4" fill="#090d16" stroke="#4c1d95" />
+    <text x="642" y="194" text-anchor="middle" fill="#ddd6fe">tabs.open</text>
+  </g>
+</svg>
