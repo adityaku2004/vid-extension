@@ -1,0 +1,244 @@
+:root {
+  --vp-font-family-base: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Light Mode Palette */
+  --vp-c-bg: #f8fafc;
+  --vp-c-bg-alt: #f1f5f9;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #eef2f6;
+
+  --vp-c-text-1: #0f172a;
+  --vp-c-text-2: #334155;
+  --vp-c-text-3: #64748b;
+
+  --vp-c-border: rgba(15, 23, 42, 0.1);
+  --vp-c-divider: rgba(15, 23, 42, 0.08);
+  --vp-c-gutter: rgba(15, 23, 42, 0.06);
+
+  /* VLC Orange + Electric Blue Brand Accents */
+  --vp-c-brand-1: #ea580c;
+  --vp-c-brand-2: #ff7139;
+  --vp-c-brand-3: #c2410c;
+  --vp-c-brand-soft: rgba(255, 113, 57, 0.12);
+
+  --cine-accent-orange: #ff7139;
+  --cine-accent-blue: #0284c7;
+  --cine-accent-cyan: #0ea5e9;
+  --cine-glass-bg: rgba(255, 255, 255, 0.82);
+  --cine-card-bg: #ffffff;
+  --cine-card-border: rgba(15, 23, 42, 0.1);
+}
+
+.dark {
+  /* Dark-First VLC Charcoal & Obsidian Palette */
+  --vp-c-bg: #08090d;
+  --vp-c-bg-alt: #0d0f16;
+  --vp-c-bg-elv: #12151f;
+  --vp-c-bg-soft: #141824;
+
+  --vp-c-text-1: #f8fafc;
+  --vp-c-text-2: #cbd5e1;
+  --vp-c-text-3: #94a3b8;
+
+  --vp-c-border: rgba(255, 255, 255, 0.1);
+  --vp-c-divider: rgba(255, 255, 255, 0.08);
+  --vp-c-gutter: rgba(255, 255, 255, 0.05);
+
+  --vp-c-brand-1: #ff7d45;
+  --vp-c-brand-2: #ff9466;
+  --vp-c-brand-3: #ea580c;
+  --vp-c-brand-soft: rgba(255, 113, 57, 0.16);
+
+  --cine-accent-orange: #ff7d45;
+  --cine-accent-blue: #38bdf8;
+  --cine-accent-cyan: #00f0ff;
+  --cine-glass-bg: rgba(13, 15, 22, 0.78);
+  --cine-card-bg: rgba(20, 24, 36, 0.72);
+  --cine-card-border: rgba(255, 255, 255, 0.09);
+}
+
+/* Display Typography */
+.VPDoc h1,
+.VPDoc h2,
+.VPDoc h3,
+.VPHomeHero .name,
+.VPHomeHero .text,
+.cine-display {
+  font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.VPHomeHero .text {
+  text-wrap: balance;
+}
+
+/* Glassmorphic Top Navbar */
+.VPNavBar {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background-color: var(--cine-glass-bg) !important;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+/* Hero Gradient Branding */
+:root {
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(120deg, #ff7139 10%, #ff9d42 48%, #38bdf8 95%);
+  --vp-home-hero-image-background-image: radial-gradient(
+    circle at center,
+    rgba(255, 113, 57, 0.24) 0%,
+    rgba(56, 189, 248, 0.16) 45%,
+    transparent 72%
+  );
+  --vp-home-hero-image-filter: blur(48px);
+}
+
+/* Clean Hairline Callout Blocks (No Thick Left Accent Stripes) */
+.vp-doc .custom-block {
+  border-radius: 14px;
+  border: 1px solid var(--vp-c-border);
+  background-color: var(--vp-c-bg-soft);
+  padding: 16px 20px;
+}
+
+.vp-doc .custom-block.info {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.vp-doc .custom-block.tip {
+  border-color: rgba(255, 125, 69, 0.38);
+}
+
+.vp-doc .custom-block.warning {
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.vp-doc .custom-block.danger {
+  border-color: rgba(239, 68, 68, 0.42);
+}
+
+/* Tables with Tabular Numerals */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: 1px solid var(--vp-c-border);
+}
+
+/* Keyboard Keys */
+.vp-doc kbd,
+.cine-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 7px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.4;
+  border-radius: 6px;
+  border: 1px solid var(--vp-c-border);
+  background-color: var(--vp-c-bg-elv);
+  color: var(--vp-c-text-1);
+  box-shadow: 0 1px 0 var(--vp-c-border);
+  white-space: nowrap;
+}
+
+/* Landing Page Custom Showcase Grids */
+.cine-section {
+  max-width: 1152px;
+  margin: 0 auto;
+  padding: 40px 24px;
+}
+
+.cine-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.cine-feature-card {
+  background: var(--cine-card-bg);
+  border: 1px solid var(--cine-card-border);
+  border-radius: 16px;
+  padding: 22px;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease;
+  backdrop-filter: blur(10px);
+}
+
+.cine-feature-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cine-accent-orange);
+}
+
+.cine-feature-card h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+}
+
+.cine-feature-card p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--vp-c-text-2);
+}
+
+.cine-svg-frame {
+  border-radius: 18px;
+  border: 1px solid var(--cine-card-border);
+  background: var(--vp-c-bg-elv);
+  overflow: hidden;
+  padding: 12px;
+}
+
+.cine-svg-frame img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+}
+
+.cine-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--vp-c-text-3);
+  margin-bottom: 12px;
+}
+
+.cine-release-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  border: 1px solid var(--cine-card-border);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 113, 57, 0.08) 0%,
+    rgba(56, 189, 248, 0.08) 100%
+  );
+  margin-top: 24px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cine-feature-card {
+    transition: none;
+  }
+  .cine-feature-card:hover {
+    transform: none;
+  }
+}

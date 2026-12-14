@@ -22,6 +22,7 @@
 ## 📑 Table of Contents
 
 - [✨ Overview](#-overview)
+- [🌐 Documentation Website](#-documentation-website)
 - [🎯 Feature Matrix](#-feature-matrix)
 - [🏗️ How It Works (Live Animated Architecture)](#️-how-it-works-live-animated-architecture)
   - [1. Cross-Browser Extension & Player Runtime Flow](#1-cross-browser-extension--player-runtime-flow)
@@ -56,6 +57,25 @@
 3. **Firefox WebExtension (Manifest V2 + `.xpi`)** (`dist-firefox/` & `release/*.xpi`) — AMO-compliant Firefox add-on with `browser.*` runtime APIs, declared `data_collection_permissions: { required: ["none"] }`, and automated `.xpi` packaging.
 
 Everything executes **100% client-side** inside your browser sandbox—your files, playlists, watch history, and bookmarks never touch an external server.
+
+---
+
+## 🌐 Documentation Website
+
+Full documentation is built with **VitePress** inside the isolated `docs/` directory and deployed automatically via GitHub Actions (`.github/workflows/deploy-docs.yml`).
+
+- **Live Documentation URL (after enabling GitHub Pages)**: `https://<your-username>.github.io/<repo-name>/`
+- **Local Documentation Server**:
+  ```bash
+  npm --prefix docs install
+  npm --prefix docs run docs:dev
+  ```
+- **Build Static Docs**:
+  ```bash
+  npm --prefix docs run docs:build
+  ```
+
+Sections include [Features](./docs/features/index.md), [Installation Guide](./docs/installation/index.md), [User Guide](./docs/user-guide/index.md), [Searchable Keyboard Shortcuts](./docs/keyboard-shortcuts/index.md), [Settings Reference](./docs/settings/index.md), [FAQ](./docs/faq/index.md), [Troubleshooting](./docs/troubleshooting/index.md), [Privacy & Permissions](./docs/privacy/index.md), [Changelog](./docs/changelog/index.md), and [Developer Docs](./docs/developers/index.md).
 
 ---
 
@@ -398,10 +418,10 @@ cine-media-player/
 
 ## 🤝 Contributing
 
-Contributions, bug reports, and pull requests are welcome!
+Contributions, bug reports, and pull requests are welcome! See [CONTRIBUTING.md](./CONTRIBUTING.md) for branch naming, commit conventions, and testing steps.
 
 1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature/my-feature`).
+2. Create a feature branch (`git checkout -b feat/my-feature`).
 3. Verify types and builds (`npm run lint && npm run build:all`).
 4. Commit and open a Pull Request.
 
