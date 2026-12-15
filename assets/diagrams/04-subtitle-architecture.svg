@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="title-04 desc-04">
+  <title id="title-04">Subtitle Architecture</title>
+  <desc id="desc-04">Subtitle extraction and rendering pipeline supporting embedded MKV EBML tracks and external SRT, VTT, ASS, SSA, SUB, and SBV files with live syncOffset adjustments.</desc>
+  <defs>
+    <linearGradient id="g-blue-04" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13.5px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-04); stroke-width: 2.2; fill: none; stroke-dasharray: 8 5; animation: dash04 2s linear infinite; }
+      @keyframes dash04 { to { stroke-dashoffset: -26; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="420" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Multi-Track Subtitle Extraction &amp; Live Sync Pipeline</text>
+  <text x="32" y="58" class="d-muted">Unified cue model powering embedded MKV demuxing, external subtitle parsing, overlay rendering, and PNG burn-in</text>
+
+  <!-- Column 1: Sources -->
+  <rect x="32" y="88" width="210" height="122" rx="14" class="d-panel"/>
+  <text x="48" y="114" class="d-accent-text">EMBEDDED MKV TRACKS</text>
+  <text x="48" y="138" class="d-text">mkvSubtitleParser.ts</text>
+  <text x="48" y="156" class="d-muted">EBML parser (up to 128 MB)</text>
+  <text x="48" y="176" class="d-mono">S_TEXT/UTF8 · VTT · ASS</text>
+  <text x="48" y="194" class="d-muted">Auto-extracted on load</text>
+
+  <rect x="32" y="228" width="210" height="122" rx="14" class="d-panel"/>
+  <text x="48" y="254" class="d-accent-text">EXTERNAL SUBTITLES</text>
+  <text x="48" y="278" class="d-text">Drag / Upload / File</text>
+  <text x="48" y="298" class="d-mono">.srt · .vtt · .ass · .ssa</text>
+  <text x="48" y="316" class="d-mono">.sub · .sbv</text>
+  <text x="48" y="334" class="d-muted">srtParser · vttParser · assParser</text>
+
+  <!-- Flows -->
+  <path d="M 242 149 C 280 149, 280 218, 316 218" class="d-flow"/>
+  <path d="M 242 289 C 280 289, 280 218, 316 218" class="d-flow"/>
+
+  <!-- Column 2: Normalization & Sync -->
+  <rect x="316" y="88" width="290" height="262" rx="14" class="d-panel-alt"/>
+  <text x="334" y="114" class="d-accent-text">UNIFIED CUE PIPELINE</text>
+  <rect x="332" y="130" width="258" height="92" rx="10" class="d-panel"/>
+  <text x="348" y="154" class="d-text">SubtitleCue[] &amp; VTT Blob</text>
+  <text x="348" y="174" class="d-muted">{ id, startTime, endTime, text }</text>
+  <text x="348" y="192" class="d-muted">Tag sanitization (HTML/ASS overrides)</text>
+  <text x="348" y="208" class="d-mono">cuesToWebVTT() -&gt; Blob URL</text>
+
+  <rect x="332" y="236" width="258" height="98" rx="10" class="d-panel"/>
+  <text x="348" y="260" class="d-text">SubtitleMenu.tsx &amp; Settings</text>
+  <text x="348" y="280" class="d-muted">Live timing syncOffset (±0.5s steps)</text>
+  <text x="348" y="298" class="d-muted">effectiveTime = currentTime - syncOffset</text>
+  <text x="348" y="316" class="d-mono">Font · Size · Color · Opacity · Pos</text>
+
+  <!-- Flows -->
+  <path d="M 606 168 L 672 148" class="d-flow"/>
+  <path d="M 606 270 L 672 282" class="d-flow"/>
+
+  <!-- Column 3: Outputs -->
+  <rect x="672" y="88" width="256" height="122" rx="14" class="d-panel"/>
+  <text x="688" y="114" class="d-accent-text">REACT OVERLAY</text>
+  <text x="688" y="138" class="d-text">SubtitleOverlay.tsx</text>
+  <text x="688" y="158" class="d-muted">Styled cues positioned at</text>
+  <text x="688" y="174" class="d-muted">bottom / middle / top</text>
+  <text x="688" y="194" class="d-mono">Toggle with Key [C]</text>
+
+  <rect x="672" y="228" width="256" height="122" rx="14" class="d-panel"/>
+  <text x="688" y="254" class="d-accent-text">CANVAS FRAME EXPORT</text>
+  <text x="688" y="278" class="d-text">screenshot.ts</text>
+  <text x="688" y="298" class="d-muted">Draws active cue onto PNG</text>
+  <text x="688" y="314" class="d-muted">when subtitles are active</text>
+  <text x="688" y="334" class="d-mono">Trigger with Shift + S</text>
+
+  <text x="32" y="392" class="d-muted">Note: Subtitles strip inline HTML/ASS styling tags into clean plain text cues for XSS safety (strict AMO compliance).</text>
+</svg>

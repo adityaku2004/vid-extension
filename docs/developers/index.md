@@ -2,13 +2,15 @@
 
 Cine Media Player builds from a single **React 19 + TypeScript** codebase into three targets: a standalone web SPA (`dist/`), a Chromium Manifest V3 extension (`dist-chrome/`), and an AMO-compliant Firefox Manifest V2 extension (`dist-firefox/` and `release/cine-media-player-v1.0.0.xpi`).
 
-## Project Architecture
+## Build & System Architecture
 
-<div class="cine-svg-frame">
+<ThemeDiagram
+  file="10-build-release-pipeline.svg"
+  alt="Build, XPI Packaging, and GitHub Pages Deployment Pipeline"
+  caption="Automated Vite + esbuild multi-target compilation, pure Node PKZip .xpi packaging, and GitHub Pages CI"
+/>
 
-![Cross-Browser Extension and Player Runtime Architecture](/svg/architecture-live.svg)
-
-</div>
+For deeper technical blueprints—including Mermaid sequence/ER/state diagrams and per-module exports—browse the [Architecture & Technical Docs](/architecture/) section.
 
 ### Key Architectural Layers
 

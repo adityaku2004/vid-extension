@@ -46,7 +46,7 @@ import { withBase } from 'vitepress';
   font-size: clamp(3rem, 7vw, 4.75rem);
   font-weight: 800;
   line-height: 1;
-  background: linear-gradient(120deg, #ff7139 15%, #38bdf8 90%);
+  background: linear-gradient(125deg, #2563eb 10%, #38bdf8 55%, #00f0ff 95%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -90,7 +90,7 @@ import { withBase } from 'vitepress';
 }
 
 .cine-btn-primary {
-  background: linear-gradient(135deg, #ff7139 0%, #ea580c 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
   color: #ffffff;
 }
 
@@ -103,6 +103,6 @@ import { withBase } from 'vitepress';
 .cine-btn-primary:hover,
 .cine-btn-secondary:hover {
   transform: translateY(-1px);
-  border-color: var(--cine-accent-orange);
+  border-color: var(--cine-accent-electric);
 }
 </style>

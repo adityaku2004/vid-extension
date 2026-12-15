@@ -57,8 +57,8 @@ const hasError = ref(false);
 .cine-shot-placeholder {
   padding: 24px;
   background:
-    radial-gradient(circle at top right, rgba(255, 113, 57, 0.08), transparent 45%),
-    radial-gradient(circle at bottom left, rgba(56, 189, 248, 0.08), transparent 45%),
+    radial-gradient(circle at top right, rgba(37, 99, 235, 0.12), transparent 45%),
+    radial-gradient(circle at bottom left, rgba(0, 240, 255, 0.09), transparent 45%),
     var(--vp-c-bg-soft);
   border-bottom: 1px solid var(--vp-c-divider);
 }

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title-06 desc-06">
+  <title id="title-06">Data Flow Diagram</title>
+  <desc id="desc-06">Data flow from user media actions and settings through React hooks and storage abstraction into IndexedDB stores and storage.local, feeding Popup Continue Watching and ResumePrompt.</desc>
+  <defs>
+    <linearGradient id="g-blue-06" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13.5px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-06); stroke-width: 2.2; fill: none; stroke-dasharray: 8 5; animation: dash06 2s linear infinite; }
+      @keyframes dash06 { to { stroke-dashoffset: -26; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="440" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Client-Side State &amp; Storage Data Flow</text>
+  <text x="32" y="58" class="d-muted">All user history, folder handles, bookmarks, and preferences persist locally inside browser storage</text>
+
+  <!-- Inputs -->
+  <rect x="32" y="88" width="212" height="260" rx="14" class="d-panel"/>
+  <text x="48" y="114" class="d-accent-text">RUNTIME EVENTS</text>
+  <text x="48" y="140" class="d-text">useVideoPlayer.ts</text>
+  <text x="48" y="158" class="d-muted">Playback position (600ms debounced)</text>
+  <text x="48" y="186" class="d-text">Settings &amp; Subtitles</text>
+  <text x="48" y="204" class="d-muted">Speed · Volume · Offset · Theme</text>
+  <text x="48" y="232" class="d-text">Bookmarks &amp; Folders</text>
+  <text x="48" y="250" class="d-muted">Timestamp pins · Directory handles</text>
+  <text x="48" y="284" class="d-mono">useLocalStorage&lt;T&gt;()</text>
+  <text x="48" y="302" class="d-mono">fileSystem.scanDirectory()</text>
+
+  <path d="M 244 150 L 314 140" class="d-flow"/>
+  <path d="M 244 260 L 314 275" class="d-flow"/>
+
+  <!-- Storage Engines -->
+  <rect x="314" y="88" width="310" height="122" rx="14" class="d-panel-alt"/>
+  <text x="332" y="114" class="d-accent-text">KEY-VALUE SETTINGS STORE</text>
+  <text x="332" y="138" class="d-text">extensionStorage &amp; storage.ts</text>
+  <text x="332" y="158" class="d-muted">Dual write: localStorage + browser.storage.local</text>
+  <text x="332" y="178" class="d-mono">cine_player_settings · cine_subtitle_settings</text>
+  <text x="332" y="196" class="d-mono">cine_video_bookmarks_list · cine_video_positions</text>
+
+  <rect x="314" y="226" width="310" height="122" rx="14" class="d-panel-alt"/>
+  <text x="332" y="252" class="d-accent-text">STRUCTURED INDEXEDDB</text>
+  <text x="332" y="276" class="d-text">CineMediaPlayerDB (indexedDB.ts)</text>
+  <text x="332" y="296" class="d-muted">Object Store 1: history (lastPlayed, position, completed)</text>
+  <text x="332" y="314" class="d-muted">Object Store 2: folders (DirectoryHandles)</text>
+  <text x="332" y="332" class="d-muted">Object Store 3: libraryItems (FileHandles, size, duration)</text>
+
+  <path d="M 624 149 L 694 149" class="d-flow"/>
+  <path d="M 624 287 L 694 287" class="d-flow"/>
+
+  <!-- Consumers -->
+  <rect x="694" y="88" width="234" height="122" rx="14" class="d-panel"/>
+  <text x="712" y="114" class="d-accent-text">RESTORED IN PLAYER</text>
+  <text x="712" y="138" class="d-text">ResumePrompt &amp; Preferences</text>
+  <text x="712" y="158" class="d-muted">Auto-restores saved volume,</text>
+  <text x="712" y="174" class="d-muted">speed, subtitle styles, and</text>
+  <text x="712" y="190" class="d-muted">resume timestamp dialog</text>
+
+  <rect x="694" y="226" width="234" height="122" rx="14" class="d-panel"/>
+  <text x="712" y="252" class="d-accent-text">POPUP &amp; LIBRARY SYNC</text>
+  <text x="712" y="276" class="d-text">Popup + History + Library</text>
+  <text x="712" y="296" class="d-muted">Popup.tsx queries IndexedDB</text>
+  <text x="712" y="312" class="d-muted">directly for Continue Watching</text>
+  <text x="712" y="328" class="d-muted">without waking player tab</text>
+
+  <rect x="32" y="370" width="896" height="44" rx="10" class="d-panel"/>
+  <text x="50" y="397" class="d-mono">BOUNDARY: Zero cloud sync · Zero analytics · Optional network calls occur only if user loads remote URLs or sample streams</text>
+</svg>

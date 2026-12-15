@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 460" role="img" aria-labelledby="title-07 desc-07">
+  <title id="title-07">Project Directory Architecture Map</title>
+  <desc id="desc-07">Visual hierarchy map of Cine Media Player folders: src/browser, src/components, src/extension, src/hooks, src/utils, scripts, public, and docs.</desc>
+  <defs>
+    <linearGradient id="g-blue-07" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-branch { stroke: url(#g-blue-07); stroke-width: 1.8; fill: none; }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="460" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Repository Structure Map</text>
+  <text x="32" y="58" class="d-muted">Modular separation across cross-browser runtime layers, UI components, parsers, and build tooling</text>
+
+  <!-- Root -->
+  <rect x="32" y="84" width="210" height="340" rx="14" class="d-panel-alt"/>
+  <text x="48" y="112" class="d-accent-text">WORKSPACE ROOT</text>
+  <text x="48" y="136" class="d-text">cine-media-player/</text>
+  <text x="48" y="164" class="d-mono">index.html</text>
+  <text x="48" y="182" class="d-muted">Standalone SPA entry</text>
+  <text x="48" y="206" class="d-mono">player.html · popup.html</text>
+  <text x="48" y="224" class="d-muted">Extension tab &amp; popup HTML</text>
+  <text x="48" y="248" class="d-mono">vite.config.ts</text>
+  <text x="48" y="266" class="d-muted">Multi-entry Rollup inputs</text>
+  <text x="48" y="290" class="d-mono">scripts/</text>
+  <text x="48" y="308" class="d-muted">build-extension · package-xpi</text>
+  <text x="48" y="332" class="d-mono">public/ · docs/ · assets/</text>
+  <text x="48" y="350" class="d-muted">PNG icons · VitePress · SVGs</text>
+  <text x="48" y="380" class="d-mono">package.json · LICENSE</text>
+  <text x="48" y="398" class="d-muted">MIT · Node ESM · TypeScript</text>
+
+  <!-- Branch Lines -->
+  <path d="M 242 140 L 298 118" class="d-branch"/>
+  <path d="M 242 200 L 298 202" class="d-branch"/>
+  <path d="M 242 260 L 298 286" class="d-branch"/>
+  <path d="M 242 330 L 298 370" class="d-branch"/>
+
+  <!-- Column 2: Core Src Folders -->
+  <rect x="298" y="84" width="290" height="74" rx="12" class="d-panel"/>
+  <text x="314" y="108" class="d-mono">src/extension/</text>
+  <text x="314" y="128" class="d-text">background.ts · content.ts · Popup.tsx</text>
+  <text x="314" y="144" class="d-muted">manifest.chrome.json (MV3) &amp; manifest.firefox.json (MV2)</text>
+
+  <rect x="298" y="168" width="290" height="74" rx="12" class="d-panel"/>
+  <text x="314" y="192" class="d-mono">src/browser/</text>
+  <text x="314" y="212" class="d-text">browserAPI · indexedDB · storage · tabs</text>
+  <text x="314" y="228" class="d-muted">fileSystem.ts · runtime.ts · types.ts</text>
+
+  <rect x="298" y="252" width="290" height="74" rx="12" class="d-panel"/>
+  <text x="314" y="276" class="d-mono">src/hooks/ &amp; src/types/</text>
+  <text x="314" y="296" class="d-text">useVideoPlayer · useKeyboardShortcuts</text>
+  <text x="314" y="312" class="d-muted">useFullscreen · useLocalStorage · types/index.ts</text>
+
+  <rect x="298" y="336" width="290" height="88" rx="12" class="d-panel"/>
+  <text x="314" y="360" class="d-mono">src/utils/</text>
+  <text x="314" y="380" class="d-text">mkvSubtitleParser · mkvDiagnostics</text>
+  <text x="314" y="396" class="d-muted">srtParser · vttParser · assParser · screenshot</text>
+  <text x="314" y="412" class="d-muted">fileHelpers · sampleMedia · extensionStorage</text>
+
+  <!-- Column 3: Components & Build Outputs -->
+  <path d="M 588 220 L 636 220" class="d-branch"/>
+  <rect x="636" y="84" width="292" height="236" rx="14" class="d-panel"/>
+  <text x="654" y="112" class="d-accent-text">SRC/COMPONENTS/ (15 MODULES)</text>
+  <text x="654" y="136" class="d-text">VideoPlayer/ · PlayerControls/</text>
+  <text x="654" y="156" class="d-text">Timeline/ · SubtitleMenu/</text>
+  <text x="654" y="176" class="d-text">Playlist/ · Bookmarks/</text>
+  <text x="654" y="196" class="d-text">AudioEffects/ · VolumeControl/</text>
+  <text x="654" y="216" class="d-text">Settings/ · PlaybackSpeed/</text>
+  <text x="654" y="236" class="d-text">ContextMenu/ · ResumePrompt/</text>
+  <text x="654" y="256" class="d-text">EmptyState/ · KeyboardShortcuts/</text>
+  <text x="654" y="276" class="d-text">Common/ (Modal · Toast · Tooltip)</text>
+  <text x="654" y="302" class="d-mono">App.tsx coordinates active stage &amp; drawers</text>
+
+  <rect x="636" y="336" width="292" height="88" rx="14" class="d-panel-alt"/>
+  <text x="654" y="362" class="d-accent-text">BUILD ARTIFACTS (GITIGNORED)</text>
+  <text x="654" y="384" class="d-mono">dist/ · dist-chrome/ · dist-firefox/</text>
+  <text x="654" y="404" class="d-mono">release/cine-media-player-v1.0.0.xpi</text>
+</svg>

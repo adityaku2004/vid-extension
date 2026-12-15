@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title-05 desc-05">
+  <title id="title-05">Extension Component Architecture</title>
+  <desc id="desc-05">Message-passing architecture between popup.html, background.js service/event worker, content.js HTML5 video scanner, and player.html React runtime.</desc>
+  <defs>
+    <linearGradient id="g-blue-05" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13.5px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-05); stroke-width: 2.2; fill: none; stroke-dasharray: 8 5; animation: dash05 2s linear infinite; }
+      @keyframes dash05 { to { stroke-dashoffset: -26; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="440" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Extension Component Architecture</text>
+  <text x="32" y="58" class="d-muted">Browser extension surface communication (Manifest V2 Firefox &amp; Manifest V3 Chromium)</text>
+
+  <!-- Popup -->
+  <rect x="32" y="92" width="248" height="148" rx="14" class="d-panel"/>
+  <text x="48" y="118" class="d-accent-text">TOOLBAR POPUP</text>
+  <text x="48" y="142" class="d-text">popup.html / Popup.tsx</text>
+  <text x="48" y="162" class="d-muted">• Continue Watching (IndexedDB)</text>
+  <text x="48" y="178" class="d-muted">• Open Player button</text>
+  <text x="48" y="194" class="d-muted">• Trigger page video scan</text>
+  <text x="48" y="218" class="d-mono">DETECT_VIDEOS · openPlayer()</text>
+
+  <!-- Content Script -->
+  <rect x="32" y="264" width="248" height="142" rx="14" class="d-panel"/>
+  <text x="48" y="290" class="d-accent-text">ACTIVE WEB PAGE</text>
+  <text x="48" y="314" class="d-text">content.js (content.ts)</text>
+  <text x="48" y="334" class="d-muted">• Scans &lt;video&gt; &amp; &lt;source&gt;</text>
+  <text x="48" y="350" class="d-muted">• Flags probable small ads</text>
+  <text x="48" y="366" class="d-muted">• Safe DOM floating picker</text>
+  <text x="48" y="388" class="d-mono">OPEN_VIDEO_URL (zero innerHTML)</text>
+
+  <!-- Background Worker (Center) -->
+  <rect x="356" y="118" width="256" height="260" rx="16" class="d-panel-alt"/>
+  <text x="374" y="146" class="d-accent-text">BACKGROUND ORCHESTRATOR</text>
+  <text x="374" y="170" class="d-text">background.js</text>
+  <rect x="372" y="186" width="224" height="52" rx="8" class="d-panel"/>
+  <text x="386" y="208" class="d-text">Context Menus</text>
+  <text x="386" y="226" class="d-muted">video · audio · link · page</text>
+  <rect x="372" y="248" width="224" height="54" rx="8" class="d-panel"/>
+  <text x="386" y="270" class="d-text">Global Commands</text>
+  <text x="386" y="288" class="d-mono">Ctrl+Shift+P / Space / ← / →</text>
+  <rect x="372" y="312" width="224" height="50" rx="8" class="d-panel"/>
+  <text x="386" y="334" class="d-text">Single-Tab Router</text>
+  <text x="386" y="350" class="d-muted">Focuses or creates player.html</text>
+
+  <!-- Dedicated Player Tab -->
+  <rect x="688" y="118" width="240" height="260" rx="16" class="d-panel"/>
+  <text x="704" y="146" class="d-accent-text">DEDICATED PLAYER TAB</text>
+  <text x="704" y="170" class="d-text">player.html / App.tsx</text>
+  <text x="704" y="192" class="d-muted">• Reads ?src= &amp; ?title= query</text>
+  <text x="704" y="210" class="d-muted">• Listens to COMMAND_* msgs</text>
+  <text x="704" y="228" class="d-muted">• Loads local files &amp; folders</text>
+  <text x="704" y="246" class="d-muted">• Renders VideoPlayer +</text>
+  <text x="704" y="262" class="d-muted">  Playlist + Bookmarks +</text>
+  <text x="704" y="278" class="d-muted">  Subtitles + Settings</text>
+  <text x="704" y="308" class="d-mono">COMMAND_PLAY_PAUSE</text>
+  <text x="704" y="326" class="d-mono">COMMAND_NEXT / PREV</text>
+  <text x="704" y="354" class="d-muted">Permissions: storage · activeTab</text>
+
+  <!-- Flows -->
+  <path d="M 280 164 C 320 164, 320 206, 356 206" class="d-flow"/>
+  <path d="M 280 335 C 320 335, 320 300, 356 300" class="d-flow"/>
+  <path d="M 612 248 L 688 248" class="d-flow"/>
+</svg>

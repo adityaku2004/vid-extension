@@ -66,7 +66,7 @@ onUnmounted(() => {
 
 .cine-back-to-top:hover {
   transform: translateY(-2px);
-  border-color: var(--cine-accent-orange);
+  border-color: var(--cine-accent-electric);
   color: var(--vp-c-brand-1);
 }
 

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title-02 desc-02">
+  <title id="title-02">Media Playback Pipeline</title>
+  <desc id="desc-02">Step-by-step media pipeline from local file, folder handle, or page URL through codec inspection, HTML5 video element, fastSeek coalescing, and AudioOnlyVisualizer fallback.</desc>
+  <defs>
+    <linearGradient id="g-blue-02" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-grid { stroke: rgba(56,189,248,0.06); stroke-width: 1; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13.5px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-02); stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; animation: dash02 1.8s linear infinite; }
+      .d-warn { stroke: #f59e0b; stroke-width: 2; fill: none; stroke-dasharray: 5 5; }
+      @keyframes dash02 { to { stroke-dashoffset: -24; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+        .d-grid { stroke: rgba(15,23,42,0.06); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="440" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Media Playback &amp; FastSeek Pipeline</text>
+  <text x="32" y="58" class="d-muted">From local file / URL ingestion through EBML codec diagnostics, HTML5 decoding, and keyframe seeking</text>
+
+  <!-- Step 1: Sources -->
+  <rect x="32" y="88" width="184" height="220" rx="14" class="d-panel"/>
+  <text x="48" y="114" class="d-accent-text">1. MEDIA INGESTION</text>
+  <rect x="46" y="130" width="156" height="46" rx="8" class="d-panel-alt"/>
+  <text x="58" y="151" class="d-text">Local File / Drop</text>
+  <text x="58" y="167" class="d-mono">URL.createObjectURL()</text>
+  <rect x="46" y="188" width="156" height="46" rx="8" class="d-panel-alt"/>
+  <text x="58" y="209" class="d-text">Folder Library</text>
+  <text x="58" y="225" class="d-mono">FileSystemFileHandle</text>
+  <rect x="46" y="246" width="156" height="46" rx="8" class="d-panel-alt"/>
+  <text x="58" y="267" class="d-text">Web Sniffer / URL</text>
+  <text x="58" y="283" class="d-mono">player.html?src=...</text>
+
+  <path d="M 216 198 L 254 198" class="d-flow"/>
+
+  <!-- Step 2: Inspection -->
+  <rect x="254" y="88" width="194" height="220" rx="14" class="d-panel"/>
+  <text x="270" y="114" class="d-accent-text">2. PRE-PLAY INSPECTION</text>
+  <text x="270" y="142" class="d-text">mkvDiagnostics.ts</text>
+  <text x="270" y="160" class="d-muted">Reads up to 16 MB EBML</text>
+  <text x="270" y="176" class="d-muted">Flags HEVC / MPEG-2 / DTS</text>
+  <rect x="268" y="196" width="166" height="94" rx="8" class="d-panel-alt"/>
+  <text x="280" y="218" class="d-text">mkvSubtitleParser.ts</text>
+  <text x="280" y="236" class="d-muted">Scans up to 128 MB</text>
+  <text x="280" y="252" class="d-muted">Extracts S_TEXT tracks</text>
+  <text x="280" y="272" class="d-mono">SRT / WEBVTT / ASS</text>
+
+  <path d="M 448 198 L 486 198" class="d-flow"/>
+
+  <!-- Step 3: Playback Engine -->
+  <rect x="486" y="88" width="214" height="220" rx="14" class="d-panel-alt"/>
+  <text x="502" y="114" class="d-accent-text">3. PLAYBACK ENGINE</text>
+  <text x="502" y="142" class="d-text">useVideoPlayer.ts</text>
+  <text x="502" y="160" class="d-muted">Native &lt;video&gt; element</text>
+  <rect x="500" y="178" width="186" height="112" rx="8" class="d-panel"/>
+  <text x="512" y="200" class="d-text">FastSeek Coalescing</text>
+  <text x="512" y="218" class="d-muted">• video.fastSeek() jumps</text>
+  <text x="512" y="234" class="d-muted">• 450ms key tap window</text>
+  <text x="512" y="250" class="d-muted">• 0ms optimistic timeline</text>
+  <text x="512" y="266" class="d-muted">• 200ms buffer debounce</text>
+
+  <path d="M 700 160 L 738 140" class="d-flow"/>
+  <path d="M 700 245 L 738 258" class="d-warn"/>
+
+  <!-- Step 4: Outputs -->
+  <rect x="738" y="88" width="190" height="104" rx="14" class="d-panel"/>
+  <text x="754" y="114" class="d-accent-text">4A. FULL RENDER</text>
+  <text x="754" y="138" class="d-text">Video + Subtitles</text>
+  <text x="754" y="156" class="d-muted">Speed 0.25x–4.0x</text>
+  <text x="754" y="172" class="d-mono">PiP · Fullscreen · PNG Shot</text>
+
+  <rect x="738" y="208" width="190" height="100" rx="14" class="d-panel"/>
+  <text x="754" y="234" style="fill: #f59e0b; font-size: 11px; font-weight: 700; font-family: sans-serif;">4B. CODEC FALLBACK</text>
+  <text x="754" y="256" class="d-text">AudioOnlyVisualizer</text>
+  <text x="754" y="274" class="d-muted">Audio stays live + copyable</text>
+  <text x="754" y="290" class="d-mono">FFmpeg remux command</text>
+
+  <!-- Bottom Timeline Pulse -->
+  <rect x="32" y="338" width="896" height="70" rx="12" class="d-panel"/>
+  <text x="50" y="362" class="d-text">Optimistic Timeline State &amp; Storage Sync</text>
+  <text x="50" y="384" class="d-muted">600ms debounced playback position persistence into IndexedDB + storage.local</text>
+  <rect x="520" y="366" width="380" height="8" rx="4" fill="#1e293b"/>
+  <rect x="520" y="366" width="210" height="8" rx="4" fill="url(#g-blue-02)"/>
+  <circle cx="730" cy="370" r="7" fill="#00f0ff"/>
+</svg>

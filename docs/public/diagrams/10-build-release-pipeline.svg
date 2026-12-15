@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="title-10 desc-10">
+  <title id="title-10">Build and Release Pipeline</title>
+  <desc id="desc-10">Build and release workflow compiling Web SPA, Chromium MV3, Firefox MV2, and Firefox XPI package with AMO addons-linter verification and GitHub Pages docs deploy.</desc>
+  <defs>
+    <linearGradient id="g-blue-10" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-10); stroke-width: 2.2; fill: none; stroke-dasharray: 8 5; animation: dash10 1.9s linear infinite; }
+      @keyframes dash10 { to { stroke-dashoffset: -26; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="400" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Build, Packaging &amp; Release Pipeline</text>
+  <text x="32" y="58" class="d-muted">Automated multi-target builds from TypeScript source to AMO-validated .xpi and GitHub Pages docs</text>
+
+  <!-- Step 1: Source & Icons -->
+  <rect x="32" y="88" width="196" height="190" rx="14" class="d-panel"/>
+  <text x="48" y="114" class="d-accent-text">1. SOURCE &amp; ASSETS</text>
+  <text x="48" y="138" class="d-text">src/ + public/</text>
+  <text x="48" y="160" class="d-mono">tsc --noEmit (lint)</text>
+  <text x="48" y="180" class="d-muted">Validates TypeScript</text>
+  <text x="48" y="206" class="d-mono">generate-icons.js</text>
+  <text x="48" y="226" class="d-muted">16 · 48 · 128px RGBA PNG</text>
+  <text x="48" y="252" class="d-mono">NODE_ENV=production</text>
+
+  <path d="M 228 183 L 266 183" class="d-flow"/>
+
+  <!-- Step 2: Bundlers -->
+  <rect x="266" y="88" width="218" height="190" rx="14" class="d-panel-alt"/>
+  <text x="282" y="114" class="d-accent-text">2. BUNDLING</text>
+  <text x="282" y="138" class="d-text">Vite + esbuild</text>
+  <text x="282" y="160" class="d-muted">• vite build → index, player, popup</text>
+  <text x="282" y="180" class="d-muted">• esbuild → background.js, content.js</text>
+  <text x="282" y="200" class="d-muted">• Copies manifest.*.json &amp; icons</text>
+  <text x="282" y="226" class="d-mono">scripts/build-extension.js</text>
+  <text x="282" y="246" class="d-muted">Supports chrome &amp; firefox flags</text>
+
+  <path d="M 484 140 L 524 125" class="d-flow"/>
+  <path d="M 484 225 L 524 235" class="d-flow"/>
+
+  <!-- Step 3: Targets -->
+  <rect x="524" y="88" width="192" height="86" rx="12" class="d-panel"/>
+  <text x="540" y="114" class="d-text">Chromium MV3</text>
+  <text x="540" y="134" class="d-mono">dist-chrome/</text>
+  <text x="540" y="154" class="d-muted">Load unpacked / ZIP</text>
+
+  <rect x="524" y="192" width="192" height="86" rx="12" class="d-panel"/>
+  <text x="540" y="218" class="d-text">Firefox MV2</text>
+  <text x="540" y="238" class="d-mono">dist-firefox/</text>
+  <text x="540" y="258" class="d-muted">about:debugging / web-ext</text>
+
+  <path d="M 716 235 L 754 235" class="d-flow"/>
+
+  <!-- Step 4: XPI Packager & Linter -->
+  <rect x="754" y="140" width="174" height="138" rx="14" class="d-panel-alt"/>
+  <text x="770" y="166" class="d-accent-text">3. XPI &amp; VALIDATION</text>
+  <text x="770" y="190" class="d-text">package-xpi.js</text>
+  <text x="770" y="210" class="d-mono">release/...-v1.0.0.xpi</text>
+  <text x="770" y="232" class="d-muted">Pure Node PKZip</text>
+  <text x="770" y="254" class="d-mono">npx addons-linter</text>
+
+  <!-- Docs Pipeline Row -->
+  <rect x="32" y="302" width="896" height="68" rx="12" class="d-panel"/>
+  <text x="50" y="328" class="d-text">Documentation CI/CD (.github/workflows/deploy-docs.yml)</text>
+  <text x="50" y="350" class="d-muted">Push to main (docs/**) → Node 22 → configure-pages (DOCS_BASE) → VitePress SSR build → GitHub Pages deploy</text>
+</svg>

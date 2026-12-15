@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-labelledby="title-09 desc-09">
+  <title id="title-09">Feature Dependency Graph</title>
+  <desc id="desc-09">Module dependency graph showing App.tsx and useVideoPlayer coordinating MKV diagnostics, subtitles, Web Audio boost, timeline bookmarks, IndexedDB, shortcuts, and screenshots.</desc>
+  <defs>
+    <linearGradient id="g-blue-09" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(0,240,255,0.45); stroke-width: 1.8; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-link { stroke: url(#g-blue-09); stroke-width: 1.8; fill: none; stroke-dasharray: 6 4; animation: dash09 2.4s linear infinite; }
+      @keyframes dash09 { to { stroke-dashoffset: -20; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.42); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-link { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="440" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Feature &amp; Module Dependency Graph</text>
+  <text x="32" y="58" class="d-muted">How App.tsx and useVideoPlayer orchestrate media parsing, UI overlays, shortcuts, and storage</text>
+
+  <!-- Central Hub -->
+  <rect x="355" y="168" width="250" height="104" rx="16" class="d-panel-alt"/>
+  <text x="375" y="196" class="d-accent-text">CORE ORCHESTRATION</text>
+  <text x="375" y="220" class="d-text">App.tsx + useVideoPlayer</text>
+  <text x="375" y="240" class="d-muted">Central playlist, active track,</text>
+  <text x="375" y="256" class="d-muted">fastSeek, volume boost &amp; modals</text>
+
+  <!-- Spokes -->
+  <path d="M 355 190 L 252 135" class="d-link"/>
+  <path d="M 355 220 L 252 220" class="d-link"/>
+  <path d="M 355 250 L 252 325" class="d-link"/>
+  <path d="M 605 190 L 708 135" class="d-link"/>
+  <path d="M 605 220 L 708 220" class="d-link"/>
+  <path d="M 605 250 L 708 325" class="d-link"/>
+  <path d="M 480 168 L 480 125" class="d-link"/>
+  <path d="M 480 272 L 480 318" class="d-link"/>
+
+  <!-- Top -->
+  <rect x="360" y="74" width="240" height="52" rx="10" class="d-panel"/>
+  <text x="376" y="96" class="d-text">browserAPI &amp; Storage</text>
+  <text x="376" y="114" class="d-mono">indexedDB · storage.local</text>
+
+  <!-- Bottom -->
+  <rect x="360" y="318" width="240" height="82" rx="10" class="d-panel"/>
+  <text x="376" y="342" class="d-text">Screenshot &amp; Diagnostics</text>
+  <text x="376" y="362" class="d-muted">screenshot.ts · AudioOnlyVisualizer</text>
+  <text x="376" y="382" class="d-mono">CodecDiagnosticModal.tsx</text>
+
+  <!-- Left 3 -->
+  <rect x="32" y="92" width="220" height="82" rx="12" class="d-panel"/>
+  <text x="48" y="116" class="d-text">MKV Container Engine</text>
+  <text x="48" y="136" class="d-muted">mkvDiagnostics + mkvSubtitleParser</text>
+  <text x="48" y="156" class="d-mono">EBML binary parsing</text>
+
+  <rect x="32" y="186" width="220" height="82" rx="12" class="d-panel"/>
+  <text x="48" y="210" class="d-text">Subtitle Pipeline</text>
+  <text x="48" y="230" class="d-muted">SRT · VTT · ASS + SubtitleMenu</text>
+  <text x="48" y="250" class="d-mono">SubtitleOverlay.tsx (±0.5s sync)</text>
+
+  <rect x="32" y="280" width="220" height="90" rx="12" class="d-panel"/>
+  <text x="48" y="304" class="d-text">Audio Boost &amp; Controls</text>
+  <text x="48" y="324" class="d-muted">GainNode 2.0x + VolumeControl</text>
+  <text x="48" y="344" class="d-mono">AudioEqualizerModal (Planned DSP)</text>
+
+  <!-- Right 3 -->
+  <rect x="708" y="92" width="220" height="82" rx="12" class="d-panel"/>
+  <text x="724" y="116" class="d-text">Input &amp; Navigation</text>
+  <text x="724" y="136" class="d-muted">useKeyboardShortcuts + GestureOverlay</text>
+  <text x="724" y="156" class="d-mono">useFullscreen + ContextMenu</text>
+
+  <rect x="708" y="186" width="220" height="82" rx="12" class="d-panel"/>
+  <text x="724" y="210" class="d-text">Library &amp; History</text>
+  <text x="724" y="230" class="d-muted">PlaylistPanel · LibraryFolderView</text>
+  <text x="724" y="250" class="d-mono">HistoryList · ResumePrompt</text>
+
+  <rect x="708" y="280" width="220" height="90" rx="12" class="d-panel"/>
+  <text x="724" y="304" class="d-text">Timeline &amp; Bookmarks</text>
+  <text x="724" y="324" class="d-muted">Timeline · TimeTooltip · BookmarksList</text>
+  <text x="724" y="344" class="d-mono">Pin hover previews &amp; quick jump</text>
+</svg>

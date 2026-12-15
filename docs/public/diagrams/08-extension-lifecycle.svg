@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 390" role="img" aria-labelledby="title-08 desc-08">
+  <title id="title-08">Extension Lifecycle</title>
+  <desc id="desc-08">Extension lifecycle stages from runtime onInstalled, context menu registration, user activation, active tab video detection or player tab creation, playback session, and state persistence.</desc>
+  <defs>
+    <linearGradient id="g-blue-08" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-08); stroke-width: 2.2; fill: none; stroke-dasharray: 8 5; animation: dash08 1.9s linear infinite; }
+      @keyframes dash08 { to { stroke-dashoffset: -26; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="390" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Browser Extension Lifecycle</text>
+  <text x="32" y="58" class="d-muted">Initialization, user trigger paths, tab singleton reuse, and cleanup transitions</text>
+
+  <!-- Stage 1 -->
+  <rect x="32" y="96" width="190" height="170" rx="14" class="d-panel"/>
+  <text x="48" y="122" class="d-accent-text">1. INSTALL / START</text>
+  <text x="48" y="146" class="d-text">onInstalled Event</text>
+  <text x="48" y="168" class="d-muted">Clears stale context</text>
+  <text x="48" y="184" class="d-muted">menus and creates:</text>
+  <text x="48" y="206" class="d-mono">cine-open-media</text>
+  <text x="48" y="224" class="d-mono">cine-open-page-player</text>
+  <text x="48" y="246" class="d-muted">Adapts MV2 vs MV3</text>
+
+  <path d="M 222 181 L 260 181" class="d-flow"/>
+
+  <!-- Stage 2 -->
+  <rect x="260" y="96" width="206" height="170" rx="14" class="d-panel-alt"/>
+  <text x="276" y="122" class="d-accent-text">2. TRIGGER ENTRY</text>
+  <text x="276" y="146" class="d-text">3 User Pathways</text>
+  <text x="276" y="168" class="d-muted">A. Toolbar Popup click</text>
+  <text x="276" y="186" class="d-muted">B. Right-click video/link</text>
+  <text x="276" y="204" class="d-muted">C. Global shortcut command</text>
+  <text x="276" y="228" class="d-mono">DETECT_VIDEOS</text>
+  <text x="276" y="246" class="d-mono">Ctrl+Shift+P / Space</text>
+
+  <path d="M 466 181 L 504 181" class="d-flow"/>
+
+  <!-- Stage 3 -->
+  <rect x="504" y="96" width="200" height="170" rx="14" class="d-panel"/>
+  <text x="520" y="122" class="d-accent-text">3. TAB ORCHESTRATION</text>
+  <text x="520" y="146" class="d-text">openOrFocusPlayer()</text>
+  <text x="520" y="168" class="d-muted">Queries tabs matching</text>
+  <text x="520" y="184" class="d-mono">player.html*</text>
+  <text x="520" y="206" class="d-muted">Updates &amp; focuses open</text>
+  <text x="520" y="222" class="d-muted">tab or spawns new tab</text>
+  <text x="520" y="246" class="d-mono">tabs.update / create</text>
+
+  <path d="M 704 181 L 742 181" class="d-flow"/>
+
+  <!-- Stage 4 -->
+  <rect x="742" y="96" width="186" height="170" rx="14" class="d-panel-alt"/>
+  <text x="758" y="122" class="d-accent-text">4. SESSION &amp; CLEANUP</text>
+  <text x="758" y="146" class="d-text">Active Playback</text>
+  <text x="758" y="168" class="d-muted">Saves position &amp; settings</text>
+  <text x="758" y="184" class="d-muted">Reacts to COMMAND_*</text>
+  <text x="758" y="206" class="d-muted">Revokes Blob URLs &amp;</text>
+  <text x="758" y="222" class="d-muted">clears listeners on</text>
+  <text x="758" y="238" class="d-muted">React unmount</text>
+
+  <!-- Loop back note -->
+  <rect x="32" y="294" width="896" height="68" rx="12" class="d-panel"/>
+  <text x="50" y="320" class="d-text">Command Broadcast &amp; Zero Idle Background Footprint</text>
+  <text x="50" y="342" class="d-muted">Chrome MV3 runs background.js as an ephemeral service worker; Firefox MV2 runs persistent: true with zero network listeners or polling loops.</text>
+</svg>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" role="img" aria-labelledby="title-03 desc-03">
+  <title id="title-03">Audio Processing Architecture</title>
+  <desc id="desc-03">Web Audio API signal routing from HTML5 video element through AudioContext, MediaElementAudioSourceNode, and GainNode up to 200% amplification, noting EQ UI planned DSP status.</desc>
+  <defs>
+    <linearGradient id="g-blue-03" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 13.5px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 11px; }
+      .d-flow { stroke: url(#g-blue-03); stroke-width: 2.5; fill: none; stroke-dasharray: 8 5; animation: dash03 1.5s linear infinite; }
+      .d-planned { stroke: #f59e0b; stroke-width: 1.6; fill: none; stroke-dasharray: 4 4; }
+      .eq-bar { fill: #38bdf8; animation: eq03 1.4s ease-in-out infinite alternate; transform-origin: bottom; }
+      @keyframes dash03 { to { stroke-dashoffset: -26; } }
+      @keyframes eq03 { 0% { opacity: 0.45; } 100% { opacity: 1; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow, .eq-bar { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="400" rx="16" class="d-bg"/>
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">Web Audio 200% Boost Architecture</text>
+  <text x="32" y="58" class="d-muted">Bypassing the native HTMLMediaElement.volume 1.0 cap using Web Audio GainNode scaling</text>
+
+  <!-- Node 1: HTML5 Video -->
+  <rect x="32" y="96" width="175" height="140" rx="14" class="d-panel"/>
+  <text x="48" y="122" class="d-accent-text">SOURCE ELEMENT</text>
+  <text x="48" y="148" class="d-text">&lt;video&gt; Audio</text>
+  <text x="48" y="168" class="d-muted">Base volume clamped</text>
+  <text x="48" y="184" class="d-muted">at Math.min(vol, 1.0)</text>
+  <text x="48" y="212" class="d-mono">0% – 100% Native</text>
+
+  <path d="M 207 166 L 247 166" class="d-flow"/>
+
+  <!-- Node 2: MediaElementAudioSourceNode -->
+  <rect x="247" y="96" width="195" height="140" rx="14" class="d-panel"/>
+  <text x="263" y="122" class="d-accent-text">WEB AUDIO CONTEXT</text>
+  <text x="263" y="148" class="d-text">MediaElementSource</text>
+  <text x="263" y="168" class="d-muted">Lazy-created on boost</text>
+  <text x="263" y="184" class="d-muted">Resumed on playback</text>
+  <text x="263" y="212" class="d-mono">createMediaElementSource()</text>
+
+  <path d="M 442 166 L 482 166" class="d-flow"/>
+
+  <!-- Node 3: GainNode (0-200%) -->
+  <rect x="482" y="84" width="224" height="164" rx="14" class="d-panel-alt"/>
+  <text x="498" y="110" class="d-accent-text">ACTIVE PREAMP NODE</text>
+  <text x="498" y="136" class="d-text">GainNode (0.0x – 2.0x)</text>
+  <text x="498" y="156" class="d-muted">Scales volume up to 200%</text>
+  <text x="498" y="172" class="d-muted">Shift+B toggles boost cap</text>
+  <!-- Gain scale -->
+  <rect x="498" y="188" width="192" height="10" rx="5" fill="#1e293b"/>
+  <rect x="498" y="188" width="192" height="10" rx="5" fill="url(#g-blue-03)"/>
+  <text x="498" y="216" class="d-mono">0%        100%        200%</text>
+  <text x="498" y="234" class="d-muted">gain.gain.value = vol (&gt;1.0)</text>
+
+  <path d="M 706 166 L 746 166" class="d-flow"/>
+
+  <!-- Node 4: AudioDestination -->
+  <rect x="746" y="96" width="182" height="140" rx="14" class="d-panel"/>
+  <text x="762" y="122" class="d-accent-text">OUTPUT</text>
+  <text x="762" y="148" class="d-text">AudioDestinationNode</text>
+  <text x="762" y="168" class="d-muted">System speakers /</text>
+  <text x="762" y="184" class="d-muted">headphones</text>
+  <g transform="translate(766, 200)">
+    <rect x="0" y="6" width="8" height="16" rx="2" class="eq-bar"/>
+    <rect x="14" y="0" width="8" height="22" rx="2" class="eq-bar" style="animation-delay:0.2s"/>
+    <rect x="28" y="4" width="8" height="18" rx="2" class="eq-bar" style="animation-delay:0.4s"/>
+    <rect x="42" y="2" width="8" height="20" rx="2" class="eq-bar" style="animation-delay:0.1s"/>
+    <rect x="56" y="8" width="8" height="14" rx="2" class="eq-bar" style="animation-delay:0.3s"/>
+  </g>
+
+  <!-- Planned DSP note -->
+  <path d="M 594 248 L 594 276" class="d-planned"/>
+  <rect x="32" y="276" width="896" height="92" rx="12" class="d-panel"/>
+  <text x="50" y="302" style="fill: #f59e0b; font-family: sans-serif; font-size: 11.5px; font-weight: 700;">IMPLEMENTATION STATUS · AUDIO EQUALIZER CONSOLE (PLANNED DSP WIRING)</text>
+  <text x="50" y="324" class="d-text">AudioEqualizerModal.tsx (10 Bands: 60Hz – 16kHz · 6 Presets)</text>
+  <text x="50" y="344" class="d-muted">The GainNode 200% boost path is LIVE in useVideoPlayer.ts. Interactive 10-band sliders and presets currently render in the modal UI; BiquadFilterNode DSP chaining is planned.</text>
+</svg>

@@ -414,7 +414,7 @@ const filtered = computed(() => {
 
 .cine-tab-btn:hover {
   color: var(--vp-c-text-1);
-  border-color: var(--cine-accent-orange);
+  border-color: var(--cine-accent-electric);
 }
 
 .cine-tab-btn.active {

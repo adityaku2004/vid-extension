@@ -2,6 +2,8 @@
 
 All notable releases of **Cine Media Player** are documented here in reverse chronological order. Only verified version history from the repository (`package.json`, `manifest.firefox.json`, `manifest.chrome.json`) is listed.
 
+<ReleaseTimeline />
+
 ---
 
 ## v1.0.0 — Initial Extension & Player Release

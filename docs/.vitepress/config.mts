@@ -7,7 +7,7 @@ const repoUrl = (process.env.DOCS_REPO_URL || 'https://github.com/your-username/
 
 const siteTitle = 'Cine Media Player – Documentation';
 const siteDescription =
-  'Official documentation for Cine Media Player, a VLC-like Firefox extension featuring MKV playback, multi-track subtitles, audio boost, watch history, and local media playback.';
+  'Official documentation for Cine Media Player, a VLC-like Firefox and Chromium browser extension featuring MKV playback, multi-track subtitles, 200% audio boost, watch history, and local media playback.';
 
 export default defineConfig({
   title: siteTitle,
@@ -36,7 +36,7 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}favicon.png` }],
     ['link', { rel: 'apple-touch-icon', href: `${base}icons/icon128.png` }],
-    ['meta', { name: 'theme-color', content: '#ff7139' }],
+    ['meta', { name: 'theme-color', content: '#2563eb' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Cine Media Player' }],
     ['meta', { property: 'og:title', content: siteTitle }],
@@ -81,11 +81,11 @@ export default defineConfig({
     siteTitle: 'Cine Media Player',
 
     nav: [
-      { text: 'Features', link: '/features/' },
-      { text: 'Install', link: '/installation/' },
+      { text: 'Getting Started', link: '/getting-started/' },
       { text: 'User Guide', link: '/user-guide/' },
-      { text: 'Shortcuts', link: '/keyboard-shortcuts/' },
-      { text: 'Changelog', link: '/changelog/' }
+      { text: 'Features', link: '/features/' },
+      { text: 'Architecture', link: '/architecture/' },
+      { text: 'Developers', link: '/developers/' }
     ],
 
     sidebar: [
@@ -93,37 +93,68 @@ export default defineConfig({
         text: 'Getting Started',
         collapsed: false,
         items: [
-          { text: 'Introduction', link: '/' },
-          { text: 'Features', link: '/features/' },
+          { text: 'Introduction & Quick Start', link: '/getting-started/' },
           { text: 'Installation Guide', link: '/installation/' },
-          { text: 'User Guide', link: '/user-guide/' }
+          { text: 'Formats & Compatibility', link: '/getting-started/compatibility' },
+          { text: 'First-Time Setup', link: '/getting-started/setup' }
         ]
       },
       {
-        text: 'Reference',
+        text: 'User Guide',
         collapsed: false,
         items: [
+          { text: 'User Guide Overview', link: '/user-guide/' },
+          { text: 'Playback Controls & Speed', link: '/user-guide/controls' },
+          { text: 'Subtitles & Live Sync', link: '/user-guide/subtitles' },
+          { text: 'Audio Boost & Track Status', link: '/user-guide/audio' },
+          { text: 'Watch History & Resume', link: '/user-guide/history' },
           { text: 'Keyboard Shortcuts', link: '/keyboard-shortcuts/' },
-          { text: 'Settings & Configuration', link: '/settings/' },
+          { text: 'Settings & Configuration', link: '/settings/' }
+        ]
+      },
+      {
+        text: 'Features Deep-Dive',
+        collapsed: false,
+        items: [
+          { text: 'All Features Overview', link: '/features/' },
+          { text: 'MKV Playback & Diagnostics', link: '/features/mkv-playback' },
+          { text: 'Multi-Track Subtitles', link: '/features/subtitles' },
+          { text: '200% Audio Amplification', link: '/features/audio-boost' },
+          { text: 'Local Files & Folder Library', link: '/features/local-library' },
+          { text: 'Watch History & Bookmarks', link: '/features/history-bookmarks' },
+          { text: 'Controls, Shots & Web Sniffer', link: '/features/controls-sniffer' }
+        ]
+      },
+      {
+        text: 'Architecture & Technical Docs',
+        collapsed: false,
+        items: [
+          { text: 'System & Component Architecture', link: '/architecture/' },
+          { text: 'Media, Audio & Subtitle Pipelines', link: '/architecture/pipelines' },
+          { text: 'Storage, State & Lifecycle', link: '/architecture/lifecycle-storage' },
+          { text: 'Module Technical Reference', link: '/architecture/modules' }
+        ]
+      },
+      {
+        text: 'Developer Documentation',
+        collapsed: false,
+        items: [
+          { text: 'Build, Package & Debug', link: '/developers/' },
+          { text: 'Contributing Guidelines', link: '/contributing/' }
+        ]
+      },
+      {
+        text: 'Project Info',
+        collapsed: false,
+        items: [
+          { text: 'Roadmap', link: '/roadmap/' },
+          { text: 'Release History / Changelog', link: '/changelog/' },
+          { text: 'Known Issues', link: '/known-issues/' },
+          { text: 'Troubleshooting', link: '/troubleshooting/' },
           { text: 'FAQ', link: '/faq/' },
-          { text: 'Troubleshooting', link: '/troubleshooting/' }
-        ]
-      },
-      {
-        text: 'Privacy & Releases',
-        collapsed: false,
-        items: [
-          { text: 'Privacy & Permissions', link: '/privacy/' },
-          { text: 'Release Notes / Changelog', link: '/changelog/' }
-        ]
-      },
-      {
-        text: 'Developers',
-        collapsed: false,
-        items: [
-          { text: 'Developer Documentation', link: '/developers/' },
-          { text: 'Contributing', link: '/contributing/' },
-          { text: 'License', link: '/license/' }
+          { text: 'Security & Privacy', link: '/privacy/' },
+          { text: 'License (MIT)', link: '/license/' },
+          { text: 'Support', link: '/support/' }
         ]
       }
     ],

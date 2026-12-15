@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-labelledby="title-01 desc-01">
+  <title id="title-01">High-Level System Architecture</title>
+  <desc id="desc-01">Diagram showing Cine Media Player targets (Web App, Chrome MV3, Firefox MV2) routed through browserAPI abstraction into React UI, hooks, parsers, Web Audio, and local IndexedDB storage.</desc>
+  <defs>
+    <linearGradient id="g-blue-01" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <style>
+      .d-bg { fill: #070a12; }
+      .d-grid { stroke: rgba(56,189,248,0.06); stroke-width: 1; }
+      .d-panel { fill: #101726; stroke: rgba(56,189,248,0.28); stroke-width: 1.5; rx: 14; }
+      .d-panel-alt { fill: #131d31; stroke: rgba(59,130,246,0.36); stroke-width: 1.5; rx: 12; }
+      .d-text { fill: #f8fafc; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 14px; }
+      .d-muted { fill: #94a3b8; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 11.5px; }
+      .d-mono { font-family: 'JetBrains Mono', monospace; font-size: 11px; fill: #38bdf8; }
+      .d-accent-text { fill: #00f0ff; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-weight: 700; font-size: 12px; }
+      .d-accent-stroke { stroke: #38bdf8; stroke-width: 2; fill: none; }
+      .d-flow { stroke: url(#g-blue-01); stroke-width: 2.2; fill: none; stroke-dasharray: 8 6; animation: dash01 2.2s linear infinite; }
+      .d-pulse { animation: pulse01 2.8s ease-in-out infinite; }
+      @keyframes dash01 { to { stroke-dashoffset: -28; } }
+      @keyframes pulse01 { 0%,100% { opacity: 0.72; } 50% { opacity: 1; } }
+      @media (prefers-color-scheme: light) {
+        .d-bg { fill: #f8fafc; }
+        .d-panel { fill: #ffffff; stroke: rgba(37,99,235,0.28); }
+        .d-panel-alt { fill: #eef2f8; stroke: rgba(37,99,235,0.35); }
+        .d-text { fill: #0b1120; }
+        .d-muted { fill: #475569; }
+        .d-accent-text { fill: #1d4ed8; }
+        .d-mono { fill: #1d4ed8; }
+        .d-grid { stroke: rgba(15,23,42,0.06); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .d-flow, .d-pulse { animation: none !important; stroke-dasharray: none; }
+      }
+    </style>
+  </defs>
+
+  <rect width="960" height="480" rx="16" class="d-bg"/>
+  <g>
+    <line x1="0" y1="80" x2="960" y2="80" class="d-grid"/>
+    <line x1="0" y1="160" x2="960" y2="160" class="d-grid"/>
+    <line x1="0" y1="240" x2="960" y2="240" class="d-grid"/>
+    <line x1="0" y1="320" x2="960" y2="320" class="d-grid"/>
+    <line x1="0" y1="400" x2="960" y2="400" class="d-grid"/>
+    <line x1="240" y1="0" x2="240" y2="480" class="d-grid"/>
+    <line x1="480" y1="0" x2="480" y2="480" class="d-grid"/>
+    <line x1="720" y1="0" x2="720" y2="480" class="d-grid"/>
+  </g>
+
+  <text x="32" y="38" class="d-text" style="font-size: 18px;">High-Level System Architecture</text>
+  <text x="32" y="58" class="d-muted">Single React 19 + TypeScript codebase compiled across 3 browser runtimes with zero telemetry</text>
+
+  <!-- Column 1: Deployment Targets -->
+  <rect x="32" y="84" width="236" height="92" rx="14" class="d-panel"/>
+  <text x="48" y="112" class="d-accent-text">TARGET 1 · FIREFOX MV2</text>
+  <text x="48" y="134" class="d-text">dist-firefox/ &amp; .xpi</text>
+  <text x="48" y="156" class="d-muted">Gecko 109+ · browser.* APIs</text>
+
+  <rect x="32" y="194" width="236" height="92" rx="14" class="d-panel"/>
+  <text x="48" y="222" class="d-accent-text">TARGET 2 · CHROMIUM MV3</text>
+  <text x="48" y="244" class="d-text">dist-chrome/</text>
+  <text x="48" y="266" class="d-muted">Service Worker · chrome.* APIs</text>
+
+  <rect x="32" y="304" width="236" height="92" rx="14" class="d-panel"/>
+  <text x="48" y="332" class="d-accent-text">TARGET 3 · WEB SPA</text>
+  <text x="48" y="354" class="d-text">dist/ (index.html)</text>
+  <text x="48" y="376" class="d-muted">Window CustomEvents + localStorage</text>
+
+  <!-- Flows Column 1 -> Column 2 -->
+  <path d="M 268 130 C 310 130, 305 240, 344 240" class="d-flow"/>
+  <path d="M 268 240 L 344 240" class="d-flow"/>
+  <path d="M 268 350 C 310 350, 305 240, 344 240" class="d-flow"/>
+
+  <!-- Column 2: Abstraction & Player Core -->
+  <rect x="344" y="84" width="272" height="312" rx="16" class="d-panel-alt d-pulse"/>
+  <text x="364" y="114" class="d-accent-text">UNIFIED CORE LAYER</text>
+  <rect x="362" y="130" width="236" height="58" rx="10" class="d-panel"/>
+  <text x="378" y="154" class="d-text">browserAPI.ts</text>
+  <text x="378" y="174" class="d-muted">storage · tabs · runtime · commands</text>
+
+  <rect x="362" y="202" width="236" height="72" rx="10" class="d-panel"/>
+  <text x="378" y="226" class="d-text">React 19 UI + Hooks</text>
+  <text x="378" y="246" class="d-muted">App.tsx · useVideoPlayer.ts</text>
+  <text x="378" y="262" class="d-mono">fastSeek · GainNode · Shortcuts</text>
+
+  <rect x="362" y="288" width="236" height="90" rx="10" class="d-panel"/>
+  <text x="378" y="312" class="d-text">Media &amp; Subtitle Engines</text>
+  <text x="378" y="332" class="d-muted">EBML MKV Parser + Diagnostics</text>
+  <text x="378" y="348" class="d-muted">SRT · VTT · ASS Parsers</text>
+  <text x="378" y="364" class="d-mono">100% Client-Side Sandbox</text>
+
+  <!-- Flows Column 2 -> Column 3 -->
+  <path d="M 616 160 C 655 160, 655 130, 692 130" class="d-flow"/>
+  <path d="M 616 240 L 692 240" class="d-flow"/>
+  <path d="M 616 330 C 655 330, 655 350, 692 350" class="d-flow"/>
+
+  <!-- Column 3: Browser Native APIs & Storage -->
+  <rect x="692" y="84" width="236" height="92" rx="14" class="d-panel"/>
+  <text x="710" y="112" class="d-accent-text">LOCAL PERSISTENCE</text>
+  <text x="710" y="134" class="d-text">IndexedDB + storage.local</text>
+  <text x="710" y="156" class="d-muted">history · folders · libraryItems</text>
+
+  <rect x="692" y="194" width="236" height="92" rx="14" class="d-panel"/>
+  <text x="710" y="222" class="d-accent-text">AUDIO &amp; VIDEO ENGINES</text>
+  <text x="710" y="244" class="d-text">HTML5 &lt;video&gt; + Web Audio</text>
+  <text x="710" y="266" class="d-muted">GainNode 2.0x · Canvas Snapshot</text>
+
+  <rect x="692" y="304" width="236" height="92" rx="14" class="d-panel"/>
+  <text x="710" y="332" class="d-accent-text">LOCAL FILE ACCESS</text>
+  <text x="710" y="354" class="d-text">File System &amp; Blob URLs</text>
+  <text x="710" y="376" class="d-muted">Drag/Drop · Folder Picker</text>
+
+  <!-- Legend -->
+  <rect x="32" y="420" width="896" height="40" rx="10" class="d-panel-alt"/>
+  <line x1="52" y1="440" x2="90" y2="440" class="d-flow"/>
+  <text x="102" y="444" class="d-muted">Runtime invocation &amp; data stream</text>
+  <rect x="350" y="432" width="16" height="16" rx="4" class="d-panel"/>
+  <text x="374" y="444" class="d-muted">Isolated client module</text>
+  <text x="640" y="444" class="d-mono">Telemetry: NONE (data_collection_permissions: ["none"])</text>
+</svg>

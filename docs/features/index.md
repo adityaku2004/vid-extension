@@ -1,6 +1,43 @@
 # Features
 
+<script setup>
+import { withBase } from 'vitepress';
+</script>
+
 Cine Media Player brings desktop-style local and web media playback directly into Firefox and Chromium browsers without uploading files to external servers. Every capability documented below reflects the verified source implementation in `src/`.
+
+<FeatureEcosystemMap />
+
+### Dedicated Feature Guides
+
+<div class="cine-card-grid">
+  <a :href="withBase('/features/mkv-playback')" class="cine-feature-card">
+    <h3>MKV Playback &amp; Diagnostics</h3>
+    <p>EBML container inspection, audio-only visualizer fallback, and FFmpeg repair commands.</p>
+  </a>
+  <a :href="withBase('/features/subtitles')" class="cine-feature-card">
+    <h3>Multi-Track Subtitles</h3>
+    <p>Embedded MKV &amp; external SRT/VTT/ASS/SSA/SUB/SBV parsing with live ±0.5s sync.</p>
+  </a>
+  <a :href="withBase('/features/audio-boost')" class="cine-feature-card">
+    <h3>200% Audio Amplification</h3>
+    <p>Web Audio GainNode boost (0%–200%) plus honest 10-band EQ planned DSP status.</p>
+  </a>
+  <a :href="withBase('/features/local-library')" class="cine-feature-card">
+    <h3>Local Files &amp; Folder Library</h3>
+    <p>Drag-and-drop queues, File System Access directory indexing, and sample demos.</p>
+  </a>
+  <a :href="withBase('/features/history-bookmarks')" class="cine-feature-card">
+    <h3>Watch History &amp; Bookmarks</h3>
+    <p>IndexedDB Continue Watching, ResumePrompt, Favorites, and timeline pins.</p>
+  </a>
+  <a :href="withBase('/features/controls-sniffer')" class="cine-feature-card">
+    <h3>Controls, Shots &amp; Web Sniffer</h3>
+    <p>Mouse/touch gestures, PNG frame screenshots, context menu, and webpage video picker.</p>
+  </a>
+</div>
+
+---
 
 ## 1. Advanced Video Playback
 
