@@ -144,13 +144,21 @@ export function useVideoPlayer({
     setIsPlaying(false);
   }, []);
 
-  // Seek relative or absolute with fast keyframe seeking & optimistic state
+  // Seek relative or absolute with exact frame/second targeting & optimistic UI state
   const seekTo = useCallback(
     (targetTime: number, options?: { fast?: boolean }) => {
       const video = videoRef.current;
-      if (!video || !isFinite(duration) || duration <= 0) return;
+      if (!video) return;
 
-      const clampedTime = Math.max(0, Math.min(duration, targetTime));
+      const mediaDuration =
+        isFinite(duration) && duration > 0
+          ? duration
+          : isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : 0;
+      if (mediaDuration <= 0) return;
+
+      const clampedTime = Math.max(0, Math.min(mediaDuration, targetTime));
       targetSeekTimeRef.current = clampedTime;
       isSeekingInternalRef.current = true;
       lastSeekTimestampRef.current = performance.now();
@@ -158,8 +166,8 @@ export function useVideoPlayer({
       // Immediately update React time state optimistically for 0ms UI latency
       setCurrentTime(clampedTime);
 
-      // Perform fast keyframe seek if supported by browser media engine
-      const useFast = options?.fast !== false;
+      // Default to exact seeking so small skips (e.g. 3s) never overshoot to an earlier keyframe
+      const useFast = options?.fast === true;
       const mediaEl = video as HTMLVideoElement & { fastSeek?: (time: number) => void };
 
       if (useFast && typeof mediaEl.fastSeek === 'function') {
@@ -191,24 +199,34 @@ export function useVideoPlayer({
       if (!video) return;
 
       const now = performance.now();
-      const isRapidSuccession =
-        targetSeekTimeRef.current !== null &&
-        now - lastSeekTimestampRef.current < 450;
+      const hasInFlightSeek =
+        isSeekingInternalRef.current && targetSeekTimeRef.current !== null;
+      const isRapidWindow = now - lastSeekTimestampRef.current < 450;
+      const isSameDirection =
+        accumulatedDeltaRef.current !== 0 &&
+        Math.sign(accumulatedDeltaRef.current) === Math.sign(deltaSeconds);
 
-      // Base seek target on accumulated pending target if user is tapping quickly
-      const baseTime = isRapidSuccession && targetSeekTimeRef.current !== null
+      // Only chain onto the pending target while a seek is still in flight;
+      // once settled, always offset from the actual playback position
+      const baseTime = hasInFlightSeek && targetSeekTimeRef.current !== null
         ? targetSeekTimeRef.current
         : video.currentTime || 0;
 
-      // Update cumulative delta tracking for toast notification
-      if (isRapidSuccession) {
+      // Track cumulative delta only for rapid consecutive presses in the same direction
+      if (isRapidWindow && isSameDirection) {
         accumulatedDeltaRef.current += deltaSeconds;
       } else {
         accumulatedDeltaRef.current = deltaSeconds;
       }
 
-      const newTarget = Math.max(0, Math.min(duration || Infinity, baseTime + deltaSeconds));
-      seekTo(newTarget, { fast: true });
+      const mediaDuration =
+        isFinite(duration) && duration > 0
+          ? duration
+          : isFinite(video.duration) && video.duration > 0
+            ? video.duration
+            : Infinity;
+      const newTarget = Math.max(0, Math.min(mediaDuration, baseTime + deltaSeconds));
+      seekTo(newTarget, { fast: false });
 
       const totalDelta = accumulatedDeltaRef.current;
       onShowToast?.(`${totalDelta > 0 ? '+' : ''}${totalDelta}s`);
@@ -318,9 +336,14 @@ export function useVideoPlayer({
         clearTimeout(bufferingTimeoutRef.current);
         bufferingTimeoutRef.current = null;
       }
+      // Keep tracking if a newer seek is already in flight on the media element
+      if (video.seeking) {
+        return;
+      }
       setIsBuffering(false);
       isSeekingInternalRef.current = false;
       targetSeekTimeRef.current = null;
+      setCurrentTime(video.currentTime);
     };
 
     const onCanPlay = () => {

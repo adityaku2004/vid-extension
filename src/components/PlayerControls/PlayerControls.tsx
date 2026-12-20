@@ -118,6 +118,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           accentColor={settings.themeAccent || '#00F0FF'}
           bookmarks={currentVideoBookmarks}
           onSelectBookmark={onSelectBookmark}
+          skipSeconds={settings.skipSeconds}
         />
       </div>
 

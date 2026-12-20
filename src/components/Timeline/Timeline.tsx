@@ -10,6 +10,7 @@ interface TimelineProps {
   accentColor?: string;
   bookmarks?: VideoBookmark[];
   onSelectBookmark?: (bookmark: VideoBookmark) => void;
+  skipSeconds?: number;
 }
 
 export const Timeline: React.FC<TimelineProps> = ({
@@ -19,7 +20,8 @@ export const Timeline: React.FC<TimelineProps> = ({
   onSeek,
   accentColor = '#00F0FF',
   bookmarks = [],
-  onSelectBookmark
+  onSelectBookmark,
+  skipSeconds = 5
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isHovering, setIsHovering] = useState(false);
@@ -104,10 +106,12 @@ export const Timeline: React.FC<TimelineProps> = ({
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          onSeek(Math.max(0, currentTime - 5));
+          e.stopPropagation();
+          onSeek(Math.max(0, currentTime - skipSeconds));
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
-          onSeek(Math.min(duration, currentTime + 5));
+          e.stopPropagation();
+          onSeek(Math.min(duration, currentTime + skipSeconds));
         }
       }}
       onMouseEnter={() => setIsHovering(true)}
