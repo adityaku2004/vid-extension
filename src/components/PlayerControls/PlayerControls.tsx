@@ -111,6 +111,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
       {/* 1. Timeline Scrubber */}
       <div className="w-full">
         <Timeline
+          currentVideo={currentVideo}
           currentTime={currentTime}
           duration={duration}
           bufferedPercent={bufferedPercent}
@@ -119,6 +120,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           bookmarks={currentVideoBookmarks}
           onSelectBookmark={onSelectBookmark}
           skipSeconds={settings.skipSeconds}
+          settings={settings}
         />
       </div>
 

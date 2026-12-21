@@ -40,7 +40,12 @@ const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   doubleClickAction: 'fullscreen',
   showRemainingTime: false,
   compactControls: false,
-  hardwareAcceleration: true
+  hardwareAcceleration: true,
+  timelinePreviewEnabled: true,
+  timelinePreviewSize: 'medium',
+  timelinePreviewInterval: 150,
+  timelinePreviewShowTimestamp: true,
+  timelinePreviewPosition: 'auto'
 };
 
 const DEFAULT_SUBTITLE_SETTINGS: SubtitleSettings = {
@@ -61,9 +66,22 @@ const INITIAL_BOOKMARKS: VideoBookmark[] = SAMPLE_VIDEOS.flatMap(
 
 export default function App() {
   // Persistence for settings & playlist
-  const [playerSettings, setPlayerSettings] = useLocalStorage<PlayerSettings>(
+  const [rawPlayerSettings, setRawPlayerSettings] = useLocalStorage<PlayerSettings>(
     'cine_player_settings',
     DEFAULT_PLAYER_SETTINGS
+  );
+  const playerSettings: PlayerSettings = {
+    ...DEFAULT_PLAYER_SETTINGS,
+    ...rawPlayerSettings
+  };
+  const setPlayerSettings = useCallback(
+    (value: PlayerSettings | ((prev: PlayerSettings) => PlayerSettings)) => {
+      setRawPlayerSettings((prev) => {
+        const merged = { ...DEFAULT_PLAYER_SETTINGS, ...prev };
+        return typeof value === 'function' ? value(merged) : value;
+      });
+    },
+    [setRawPlayerSettings]
   );
 
   const [subtitleSettings, setSubtitleSettings] = useLocalStorage<SubtitleSettings>(

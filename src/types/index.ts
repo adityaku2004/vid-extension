@@ -76,6 +76,8 @@ export interface PlaylistItem {
 }
 
 export type AspectRatioMode = 'contain' | 'cover' | '16:9' | '4:3' | '21:9' | 'fill';
+export type TimelinePreviewSize = 'small' | 'medium' | 'large';
+export type TimelinePreviewPosition = 'auto' | 'above';
 
 export interface PlayerSettings {
   defaultSpeed: number;
@@ -93,6 +95,11 @@ export interface PlayerSettings {
   showRemainingTime: boolean;
   compactControls: boolean;
   hardwareAcceleration: boolean;
+  timelinePreviewEnabled: boolean;
+  timelinePreviewSize: TimelinePreviewSize;
+  timelinePreviewInterval: number; // ms between uncached frame extractions
+  timelinePreviewShowTimestamp: boolean;
+  timelinePreviewPosition: TimelinePreviewPosition;
 }
 
 export interface EqualizerBand {

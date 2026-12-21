@@ -11,10 +11,20 @@ import {
   FastForward,
   Check,
   Minus,
-  Plus
+  Plus,
+  Film
 } from 'lucide-react';
 import { Modal } from '../Common/Modal';
-import { PlayerSettings, SubtitleSettings, SubtitleSize, SubtitlePosition, SubtitleFont, AspectRatioMode } from '../../types';
+import {
+  PlayerSettings,
+  SubtitleSettings,
+  SubtitleSize,
+  SubtitlePosition,
+  SubtitleFont,
+  AspectRatioMode,
+  TimelinePreviewSize,
+  TimelinePreviewPosition
+} from '../../types';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -247,6 +257,144 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="w-full h-1.5 rounded-lg appearance-none bg-white/20 accent-cyan-400 cursor-pointer"
               />
             </div>
+          </div>
+
+          {/* Timeline Hover Preview Settings */}
+          <div className="p-3.5 rounded-xl bg-white/5 border border-white/5 space-y-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="font-semibold text-white flex items-center gap-1.5">
+                  <Film className="w-4 h-4 text-blue-400" />
+                  <span>Timeline Hover Preview</span>
+                </div>
+                <div className="text-gray-400 text-[11px] mt-0.5">
+                  Show a VLC-style live frame preview when hovering over the progress bar
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={playerSettings.timelinePreviewEnabled ?? true}
+                onChange={(e) =>
+                  onUpdatePlayerSettings({ timelinePreviewEnabled: e.target.checked })
+                }
+                aria-label="Enable timeline hover preview"
+                className="w-4 h-4 mt-0.5 accent-cyan-500 cursor-pointer"
+              />
+            </div>
+
+            {(playerSettings.timelinePreviewEnabled ?? true) && (
+              <div className="space-y-3 pt-2 border-t border-white/5">
+                {/* Preview Thumbnail Size */}
+                <div className="space-y-1.5">
+                  <div className="text-gray-400 text-[10px] uppercase font-semibold tracking-wider">
+                    Thumbnail Size
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'small', label: 'Small' },
+                        { id: 'medium', label: 'Medium' },
+                        { id: 'large', label: 'Large' }
+                      ] as { id: TimelinePreviewSize; label: string }[]
+                    ).map((sz) => {
+                      const isSelected = (playerSettings.timelinePreviewSize ?? 'medium') === sz.id;
+                      return (
+                        <button
+                          key={sz.id}
+                          type="button"
+                          onClick={() => onUpdatePlayerSettings({ timelinePreviewSize: sz.id })}
+                          className={`py-1.5 rounded-lg text-xs font-medium transition-all text-center ${
+                            isSelected
+                              ? 'bg-cyan-500 text-black font-bold shadow-md shadow-cyan-500/20'
+                              : 'bg-white/10 text-gray-300 hover:text-white hover:bg-white/15'
+                          }`}
+                        >
+                          {sz.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Preview Update Interval */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-gray-300 font-medium">Preview Update Interval</span>
+                    <span className="font-mono-time text-cyan-300 font-bold">
+                      {playerSettings.timelinePreviewInterval ?? 150}ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={50}
+                    max={500}
+                    step={25}
+                    value={playerSettings.timelinePreviewInterval ?? 150}
+                    onChange={(e) =>
+                      onUpdatePlayerSettings({
+                        timelinePreviewInterval: parseInt(e.target.value, 10)
+                      })
+                    }
+                    className="w-full h-1.5 rounded-lg appearance-none bg-white/20 accent-cyan-400 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-gray-500">
+                    <span>Faster (50ms)</span>
+                    <span>Lighter CPU (500ms)</span>
+                  </div>
+                </div>
+
+                {/* Preview Positioning */}
+                <div className="space-y-1.5">
+                  <div className="text-gray-400 text-[10px] uppercase font-semibold tracking-wider">
+                    Preview Positioning
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'auto', label: 'Automatic' },
+                        { id: 'above', label: 'Above Timeline' }
+                      ] as { id: TimelinePreviewPosition; label: string }[]
+                    ).map((pos) => {
+                      const isSelected =
+                        (playerSettings.timelinePreviewPosition ?? 'auto') === pos.id;
+                      return (
+                        <button
+                          key={pos.id}
+                          type="button"
+                          onClick={() => onUpdatePlayerSettings({ timelinePreviewPosition: pos.id })}
+                          className={`py-1.5 rounded-lg text-xs font-medium transition-all text-center ${
+                            isSelected
+                              ? 'bg-cyan-500 text-black font-bold shadow-md shadow-cyan-500/20'
+                              : 'bg-white/10 text-gray-300 hover:text-white hover:bg-white/15'
+                          }`}
+                        >
+                          {pos.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Show Timestamp Toggle */}
+                <div className="flex items-center justify-between pt-1 border-t border-white/5">
+                  <div>
+                    <div className="font-medium text-white text-[11px]">Show Timestamp</div>
+                    <div className="text-gray-400 text-[10px]">
+                      Display HH:MM:SS time readout beneath the preview frame
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={playerSettings.timelinePreviewShowTimestamp ?? true}
+                    onChange={(e) =>
+                      onUpdatePlayerSettings({ timelinePreviewShowTimestamp: e.target.checked })
+                    }
+                    aria-label="Show timestamp in timeline preview"
+                    className="w-4 h-4 accent-cyan-500 cursor-pointer"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Audio Boost */}

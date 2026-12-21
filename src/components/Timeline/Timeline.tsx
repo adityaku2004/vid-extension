@@ -1,8 +1,14 @@
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { TimeTooltip } from './TimeTooltip';
-import { VideoBookmark } from '../../types';
+import {
+  PlaylistItem,
+  PlayerSettings,
+  VideoBookmark
+} from '../../types';
+import { useTimelinePreview } from '../../hooks/useTimelinePreview';
 
 interface TimelineProps {
+  currentVideo?: PlaylistItem | null;
   currentTime: number;
   duration: number;
   bufferedPercent: number;
@@ -11,9 +17,11 @@ interface TimelineProps {
   bookmarks?: VideoBookmark[];
   onSelectBookmark?: (bookmark: VideoBookmark) => void;
   skipSeconds?: number;
+  settings?: PlayerSettings;
 }
 
 export const Timeline: React.FC<TimelineProps> = ({
+  currentVideo = null,
   currentTime,
   duration,
   bufferedPercent,
@@ -21,57 +29,188 @@ export const Timeline: React.FC<TimelineProps> = ({
   accentColor = '#00F0FF',
   bookmarks = [],
   onSelectBookmark,
-  skipSeconds = 5
+  skipSeconds = 5,
+  settings
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [containerWidth, setContainerWidth] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [isTouchScrubbing, setIsTouchScrubbing] = useState(false);
   const [hoverPercent, setHoverPercent] = useState(0);
   const [dragPercent, setDragPercent] = useState(0);
 
-  const playedPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-  const currentPercent = isDragging ? dragPercent : playedPercent;
+  const previewEnabled = settings?.timelinePreviewEnabled ?? true;
+  const previewSize = settings?.timelinePreviewSize ?? 'medium';
+  const previewInterval = settings?.timelinePreviewInterval ?? 150;
+  const previewShowTimestamp = settings?.timelinePreviewShowTimestamp ?? true;
+  const previewPosition = settings?.timelinePreviewPosition ?? 'auto';
 
-  const calculatePercentFromEvent = useCallback((e: MouseEvent | React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return 0;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const percent = Math.min(100, Math.max(0, (x / rect.width) * 100));
-    return percent;
+  const {
+    thumbnailUrl,
+    status: previewStatus,
+    aspectRatio: previewAspectRatio,
+    requestPreview,
+    cancelPending
+  } = useTimelinePreview({
+    currentVideo,
+    duration,
+    enabled: previewEnabled,
+    updateInterval: previewInterval
+  });
+
+  // Track timeline bar width for accurate preview edge clamping
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      setContainerWidth(el.getBoundingClientRect().width);
+    };
+    updateWidth();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          setContainerWidth(entry.contentRect.width);
+        }
+      });
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+
+    window.addEventListener('resize', updateWidth);
+    return () => window.removeEventListener('resize', updateWidth);
   }, []);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const percent = calculatePercentFromEvent(e);
-    setHoverPercent(percent);
-  }, [calculatePercentFromEvent]);
+  const playedPercent =
+    duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const currentPercent = isDragging || isTouchScrubbing ? dragPercent : playedPercent;
 
-  const handleMouseDown = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const percent = calculatePercentFromEvent(e);
-    setIsDragging(true);
-    setDragPercent(percent);
+  const calculatePercentFromClientX = useCallback((clientX: number) => {
+    if (!containerRef.current) return 0;
+    const rect = containerRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return 0;
+    const x = clientX - rect.left;
+    return Math.min(100, Math.max(0, (x / rect.width) * 100));
+  }, []);
 
-    if (duration > 0) {
-      onSeek((percent / 100) * duration);
+  const updatePreviewForPercent = useCallback(
+    (percent: number) => {
+      setHoverPercent(percent);
+      if (duration > 0 && previewEnabled) {
+        requestPreview((percent / 100) * duration);
+      }
+    },
+    [duration, previewEnabled, requestPreview]
+  );
+
+  const handleMouseEnter = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      setIsHovering(true);
+      const el = containerRef.current;
+      if (el) {
+        setContainerWidth(el.getBoundingClientRect().width);
+      }
+      const percent = calculatePercentFromClientX(e.clientX);
+      updatePreviewForPercent(percent);
+    },
+    [calculatePercentFromClientX, updatePreviewForPercent]
+  );
+
+  const handleMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      const percent = calculatePercentFromClientX(e.clientX);
+      updatePreviewForPercent(percent);
+    },
+    [calculatePercentFromClientX, updatePreviewForPercent]
+  );
+
+  const handleMouseLeave = useCallback(() => {
+    setIsHovering(false);
+    if (!isDragging && !isTouchScrubbing) {
+      cancelPending();
     }
-  }, [calculatePercentFromEvent, duration, onSeek]);
+  }, [isDragging, isTouchScrubbing, cancelPending]);
 
+  const handleMouseDown = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const percent = calculatePercentFromClientX(e.clientX);
+      setIsDragging(true);
+      setDragPercent(percent);
+      updatePreviewForPercent(percent);
+
+      if (duration > 0) {
+        onSeek((percent / 100) * duration);
+      }
+    },
+    [calculatePercentFromClientX, updatePreviewForPercent, duration, onSeek]
+  );
+
+  // Touch-friendly scrubbing with live preview
+  const handleTouchStart = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      const el = containerRef.current;
+      if (el) {
+        setContainerWidth(el.getBoundingClientRect().width);
+      }
+      const percent = calculatePercentFromClientX(touch.clientX);
+      setIsTouchScrubbing(true);
+      setDragPercent(percent);
+      updatePreviewForPercent(percent);
+
+      if (duration > 0) {
+        onSeek((percent / 100) * duration);
+      }
+    },
+    [calculatePercentFromClientX, updatePreviewForPercent, duration, onSeek]
+  );
+
+  const handleTouchMove = useCallback(
+    (e: React.TouchEvent<HTMLDivElement>) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      const percent = calculatePercentFromClientX(touch.clientX);
+      setDragPercent(percent);
+      updatePreviewForPercent(percent);
+
+      if (duration > 0) {
+        onSeek((percent / 100) * duration);
+      }
+    },
+    [calculatePercentFromClientX, updatePreviewForPercent, duration, onSeek]
+  );
+
+  const handleTouchEnd = useCallback(() => {
+    setIsTouchScrubbing(false);
+    cancelPending();
+  }, [cancelPending]);
+
+  // Global mouse listeners for smooth dragging even outside the bar
   useEffect(() => {
     if (!isDragging) return;
 
     const handleGlobalMouseMove = (e: MouseEvent) => {
-      const percent = calculatePercentFromEvent(e);
+      const percent = calculatePercentFromClientX(e.clientX);
       setDragPercent(percent);
+      updatePreviewForPercent(percent);
       if (duration > 0) {
         onSeek((percent / 100) * duration);
       }
     };
 
     const handleGlobalMouseUp = (e: MouseEvent) => {
-      const percent = calculatePercentFromEvent(e);
+      const percent = calculatePercentFromClientX(e.clientX);
       setIsDragging(false);
       if (duration > 0) {
         onSeek((percent / 100) * duration);
+      }
+      if (!isHovering) {
+        cancelPending();
       }
     };
 
@@ -82,17 +221,31 @@ export const Timeline: React.FC<TimelineProps> = ({
       window.removeEventListener('mousemove', handleGlobalMouseMove);
       window.removeEventListener('mouseup', handleGlobalMouseUp);
     };
-  }, [isDragging, calculatePercentFromEvent, duration, onSeek]);
+  }, [
+    isDragging,
+    isHovering,
+    calculatePercentFromClientX,
+    updatePreviewForPercent,
+    duration,
+    onSeek,
+    cancelPending
+  ]);
 
-  const hoverTime = (hoverPercent / 100) * duration;
+  const activePreviewPercent = isDragging || isTouchScrubbing ? dragPercent : hoverPercent;
+  const hoverTime = (activePreviewPercent / 100) * duration;
+  const isPreviewVisible = (isHovering || isDragging || isTouchScrubbing) && duration > 0;
 
   // Find if hover is close to any bookmark (within ±1.8% of timeline or ±2.5s)
-  const matchedBookmark = duration > 0
-    ? bookmarks.find((bm) => {
-        const bmPercent = (bm.timestamp / duration) * 100;
-        return Math.abs(bmPercent - hoverPercent) < 2.0 || Math.abs(bm.timestamp - hoverTime) < 3.0;
-      })
-    : null;
+  const matchedBookmark =
+    duration > 0
+      ? bookmarks.find((bm) => {
+          const bmPercent = (bm.timestamp / duration) * 100;
+          return (
+            Math.abs(bmPercent - activePreviewPercent) < 2.0 ||
+            Math.abs(bm.timestamp - hoverTime) < 3.0
+          );
+        })
+      : null;
 
   return (
     <div
@@ -114,19 +267,33 @@ export const Timeline: React.FC<TimelineProps> = ({
           onSeek(Math.min(duration, currentTime + skipSeconds));
         }
       }}
-      onMouseEnter={() => setIsHovering(true)}
-      onMouseLeave={() => setIsHovering(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
       onMouseDown={handleMouseDown}
-      className="relative w-full py-2.5 cursor-pointer group flex items-center select-none"
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      className="relative w-full py-2.5 cursor-pointer group flex items-center select-none touch-none"
     >
-      {/* Tooltip on Hover */}
+      {/* VLC-Style Floating Hover Frame Preview */}
       <TimeTooltip
         time={hoverTime}
-        positionX={hoverPercent}
-        visible={isHovering && duration > 0}
+        positionX={activePreviewPercent}
+        containerWidth={containerWidth}
+        visible={isPreviewVisible}
         duration={duration}
         matchedBookmark={matchedBookmark}
+        previewEnabled={previewEnabled}
+        thumbnailUrl={thumbnailUrl}
+        fallbackPosterUrl={currentVideo?.posterUrl || null}
+        previewStatus={previewStatus}
+        previewSize={previewSize}
+        previewAspectRatio={previewAspectRatio}
+        showTimestamp={previewShowTimestamp}
+        previewPosition={previewPosition}
+        accentColor={accentColor}
       />
 
       {/* Background Track */}
@@ -138,10 +305,10 @@ export const Timeline: React.FC<TimelineProps> = ({
         />
 
         {/* Hover ghost highlight */}
-        {isHovering && (
+        {isPreviewVisible && (
           <div
             className="absolute top-0 left-0 bottom-0 bg-white/20 transition-all duration-75 pointer-events-none rounded-full"
-            style={{ width: `${hoverPercent}%` }}
+            style={{ width: `${activePreviewPercent}%` }}
           />
         )}
 
@@ -153,6 +320,14 @@ export const Timeline: React.FC<TimelineProps> = ({
             background: `linear-gradient(90deg, #3B82F6 0%, ${accentColor} 100%)`
           }}
         />
+
+        {/* Hover Vertical Indicator Line */}
+        {isPreviewVisible && (
+          <div
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-0.5 h-3 bg-white/80 rounded-full pointer-events-none z-10 shadow"
+            style={{ left: `${activePreviewPercent}%` }}
+          />
+        )}
 
         {/* Bookmark Visual Pins on Track */}
         {duration > 0 &&
