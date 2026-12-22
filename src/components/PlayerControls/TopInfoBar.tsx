@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, ListVideo, Settings, Sliders, Ratio, Info, Bookmark, Camera, Wrench } from 'lucide-react';
+import { ArrowLeft, ListVideo, Settings, Sliders, Ratio, Bookmark, Camera, Wrench, Library, Plus } from 'lucide-react';
 import { PlaylistItem, AspectRatioMode } from '../../types';
 import { formatTime } from '../../utils/formatTime';
 import { formatFileSize } from '../../utils/fileHelpers';
@@ -19,6 +19,8 @@ interface TopInfoBarProps {
   bookmarkCount?: number;
   onTakeScreenshot?: () => void;
   onOpenDiagnostic?: () => void;
+  onOpenLibrary?: () => void;
+  onAddCurrentToLibrary?: () => void;
 }
 
 export const TopInfoBar: React.FC<TopInfoBarProps> = ({
@@ -34,7 +36,9 @@ export const TopInfoBar: React.FC<TopInfoBarProps> = ({
   playlistCount,
   bookmarkCount = 0,
   onTakeScreenshot,
-  onOpenDiagnostic
+  onOpenDiagnostic,
+  onOpenLibrary,
+  onAddCurrentToLibrary
 }) => {
   const metadata = currentVideo?.metadata;
   const resolution = metadata?.resolution || (duration > 0 ? 'HD 1080p' : '');
@@ -151,6 +155,33 @@ export const TopInfoBar: React.FC<TopInfoBarProps> = ({
               className="p-2 rounded-xl bg-black/40 hover:bg-white/15 border border-white/10 text-gray-300 hover:text-cyan-400 transition-colors backdrop-blur-md"
             >
               <Wrench className="w-4 h-4" />
+            </button>
+          </Tooltip>
+        )}
+
+        {onAddCurrentToLibrary && currentVideo && (
+          <Tooltip content="Save Current Video to Media Library">
+            <button
+              type="button"
+              onClick={onAddCurrentToLibrary}
+              aria-label="Save current video to library"
+              className="p-2 rounded-xl bg-black/40 hover:bg-emerald-500/20 border border-white/10 hover:border-emerald-500/40 text-gray-300 hover:text-emerald-300 transition-colors flex items-center gap-1 text-xs backdrop-blur-md"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden xl:inline text-[11px] font-semibold">Library</span>
+            </button>
+          </Tooltip>
+        )}
+
+        {onOpenLibrary && (
+          <Tooltip content="Open Full Media Library">
+            <button
+              type="button"
+              onClick={onOpenLibrary}
+              aria-label="Open Media Library"
+              className="p-2 rounded-xl bg-black/40 hover:bg-blue-500/20 border border-white/10 hover:border-blue-500/40 text-gray-300 hover:text-blue-300 transition-colors backdrop-blur-md"
+            >
+              <Library className="w-4 h-4" />
             </button>
           </Tooltip>
         )}

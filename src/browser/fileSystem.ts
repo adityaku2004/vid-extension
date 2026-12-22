@@ -19,14 +19,28 @@ const VIDEO_FILE_TYPES = [
         '.mov',
         '.avi',
         '.m4v',
+        '.mpeg',
+        '.mpg',
         '.ogv',
         '.flv',
         '.wmv',
-        '.ts'
+        '.ts',
+        '.m2ts',
+        '.mts',
+        '.3gp',
+        '.vob',
+        '.divx',
+        '.asf'
       ]
     }
   }
 ];
+
+export interface PickedVideoEntry {
+  file: File;
+  handle?: any;
+  relativePath?: string;
+}
 
 export const fileSystem = {
   /**
@@ -41,47 +55,54 @@ export const fileSystem = {
   },
 
   /**
-   * Open video file(s) using File System Access API or standard fallback
+   * Open video file(s) with optional FileSystemFileHandle references
    */
-  openVideoFiles: async (): Promise<File[]> => {
-    // 1. If showOpenFilePicker is supported
+  openVideoFilesWithHandles: async (multiple = true): Promise<PickedVideoEntry[]> => {
     if (typeof (window as any).showOpenFilePicker === 'function') {
       try {
         const fileHandles = await (window as any).showOpenFilePicker({
-          multiple: true,
+          multiple,
           types: VIDEO_FILE_TYPES,
           excludeAcceptAllOption: false
         });
 
-        const files: File[] = [];
+        const entries: PickedVideoEntry[] = [];
         for (const handle of fileHandles) {
           const file = await handle.getFile();
-          files.push(file);
+          entries.push({ file, handle });
         }
-        return files;
+        return entries;
       } catch (err: any) {
         if (err?.name === 'AbortError') {
-          return []; // User cancelled
+          return [];
         }
         console.warn('showOpenFilePicker failed, falling back to input element:', err);
       }
     }
 
-    // 2. Standard HTML file input fallback
-    return new Promise<File[]>((resolve) => {
+    return new Promise<PickedVideoEntry[]>((resolve) => {
       const input = document.createElement('input');
       input.type = 'file';
-      input.multiple = true;
-      input.accept = 'video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.ogv,.flv,.wmv,.ts';
+      input.multiple = multiple;
+      input.accept =
+        'video/*,.mkv,.mp4,.webm,.mov,.avi,.m4v,.mpeg,.mpg,.ogv,.flv,.wmv,.ts,.m2ts,.mts,.3gp,.vob,.divx,.asf';
 
       input.onchange = (e: any) => {
         const files = Array.from((e.target?.files || []) as File[]);
-        resolve(files);
+        resolve(files.map((file) => ({ file })));
       };
 
       input.oncancel = () => resolve([]);
       input.click();
     });
+  },
+
+  /**
+   * Open video file(s) using File System Access API or standard fallback
+   */
+  openVideoFiles: async (): Promise<File[]> => {
+    const entries = await fileSystem.openVideoFilesWithHandles(true);
+    return entries.map((e) => e.file);
   },
 
   /**

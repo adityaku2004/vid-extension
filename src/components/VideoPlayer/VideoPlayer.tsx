@@ -54,6 +54,8 @@ interface VideoPlayerProps {
   onShowToast: (text: string) => void;
   onTimeUpdate?: (currentTime: number, duration: number) => void;
   onRegisterSeek?: (seekFn: (time: number) => void) => void;
+  onOpenLibrary?: () => void;
+  onAddCurrentToLibrary?: () => void;
 }
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -81,7 +83,9 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onToggleShortcuts,
   onShowToast,
   onTimeUpdate,
-  onRegisterSeek
+  onRegisterSeek,
+  onOpenLibrary,
+  onAddCurrentToLibrary
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -441,6 +445,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           bookmarkCount={currentVideoBookmarks.length}
           onTakeScreenshot={handleTakeScreenshot}
           onOpenDiagnostic={() => setIsDiagnosticOpen(true)}
+          onOpenLibrary={onOpenLibrary}
+          onAddCurrentToLibrary={onAddCurrentToLibrary}
         />
       </div>
 

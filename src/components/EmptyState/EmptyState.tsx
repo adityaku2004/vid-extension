@@ -7,7 +7,8 @@ import {
   Keyboard,
   Play,
   Shield,
-  Layers
+  Layers,
+  Library
 } from 'lucide-react';
 import { PlaylistItem } from '../../types';
 
@@ -16,12 +17,16 @@ interface EmptyStateProps {
   onSelectSample?: (video: PlaylistItem) => void;
   onOpenSettings: () => void;
   onOpenShortcuts: () => void;
+  onOpenLibrary?: () => void;
+  libraryCount?: number;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
   onOpenFiles,
   onOpenSettings,
-  onOpenShortcuts
+  onOpenShortcuts,
+  onOpenLibrary,
+  libraryCount = 0
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const subtitleInputRef = useRef<HTMLInputElement | null>(null);
@@ -83,6 +88,22 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
+          {onOpenLibrary && (
+            <button
+              type="button"
+              onClick={onOpenLibrary}
+              className="px-3 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-300 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-semibold"
+              title="Open Media Library"
+            >
+              <Library className="w-4 h-4 text-blue-400" />
+              <span>Library</span>
+              {libraryCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono-time font-bold bg-emerald-500/25 text-emerald-300">
+                  {libraryCount}
+                </span>
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenShortcuts}
@@ -159,6 +180,16 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
               onChange={handleFileInputChange}
               className="hidden"
             />
+            {onOpenLibrary && (
+              <button
+                type="button"
+                onClick={onOpenLibrary}
+                className="px-5 py-3.5 rounded-2xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 hover:text-white font-semibold text-sm transition-all border border-blue-500/35 flex items-center gap-2 active:scale-95"
+              >
+                <Library className="w-4 h-4 text-emerald-400" />
+                <span>Open Media Library</span>
+              </button>
+            )}
           </div>
 
           {/* Format Badges */}

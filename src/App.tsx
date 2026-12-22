@@ -17,12 +17,16 @@ import { cleanTitleFromFilename, generateId, isVideoFile, isSubtitleFile } from 
 import { formatTime } from './utils/formatTime';
 import { browserAPI } from './browser/browserAPI';
 import { useLocalStorage } from './hooks/useLocalStorage';
+import { useLibraryManager } from './hooks/useLibraryManager';
+import { extensionStorage } from './utils/extensionStorage';
+import { LibraryVideoRecord } from './types/library';
 import { EmptyState } from './components/EmptyState/EmptyState';
 import { VideoPlayer } from './components/VideoPlayer/VideoPlayer';
 import { PlaylistPanel } from './components/Playlist/PlaylistPanel';
 import { SettingsModal } from './components/Settings/SettingsModal';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts/KeyboardShortcutsModal';
 import { AudioEqualizerModal } from './components/AudioEffects/AudioEqualizerModal';
+import { MediaLibrary } from './components/MediaLibrary/MediaLibrary';
 import { Toast } from './components/Common/Toast';
 
 const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
@@ -109,6 +113,7 @@ export default function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isEqualizerOpen, setIsEqualizerOpen] = useState(false);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
   // Toast notifications
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -124,6 +129,9 @@ export default function App() {
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
+
+  // Unified Media Library Manager (IndexedDB v2 + Thumbnail Worker + History Sync)
+  const library = useLibraryManager(showToast);
 
   // Check URL query parameters for direct stream URL loading (?src=...&title=...)
   useEffect(() => {
@@ -419,7 +427,81 @@ export default function App() {
     [handleOpenLocalFiles]
   );
 
-  // Time & History tracking
+  // Play a video directly from the Media Library (local handle/session file or online URL)
+  const handlePlayLibraryVideo = useCallback(
+    async (record: LibraryVideoRecord, resume = false) => {
+      let playbackUrl: string | null = null;
+      let originalFile: File | undefined;
+
+      if (record.sourceType === 'online' && record.sourceUrl) {
+        playbackUrl = record.sourceUrl;
+      } else {
+        const resolved = await library.resolvePlayableFile(record);
+        if (resolved.file) {
+          originalFile = resolved.file;
+          playbackUrl = URL.createObjectURL(resolved.file);
+        } else {
+          showToast(
+            resolved.permissionDenied
+              ? 'Read permission denied. Please relink the file to play.'
+              : `Locate "${record.originalFilename}" to restore playback`
+          );
+          await library.relinkVideoFile(record.id);
+          return;
+        }
+      }
+
+      if (resume && record.playbackPosition > 5) {
+        await extensionStorage.savePlaybackPosition(record.id, record.playbackPosition);
+      } else if (!resume) {
+        await extensionStorage.clearPlaybackPosition(record.id);
+      }
+
+      let embeddedSubs: SubtitleTrack[] = [];
+      let mkvInfo: Awaited<ReturnType<typeof inspectAndDiagnoseMkv>> | null = null;
+      if (originalFile && (await isMkvContainer(originalFile))) {
+        try {
+          mkvInfo = await inspectAndDiagnoseMkv(originalFile, originalFile.name);
+          embeddedSubs = await extractMkvSubtitles(originalFile);
+        } catch {
+          // Non-fatal
+        }
+      }
+
+      const item: PlaylistItem = {
+        id: record.id,
+        title: record.title,
+        url: playbackUrl,
+        originalFile,
+        duration: record.duration,
+        dateAdded: record.dateAdded,
+        lastPosition: resume ? record.playbackPosition : 0,
+        subtitleTracks: embeddedSubs,
+        selectedSubtitleTrackId: embeddedSubs.length > 0 ? embeddedSubs[0].id : null,
+        metadata: {
+          filename: record.originalFilename,
+          fileSize: record.fileSize,
+          videoType: record.mimeType || (record.fileExtension ? `video/${record.fileExtension}` : undefined),
+          resolution: record.resolution,
+          codec: mkvInfo?.videoCodecName || record.videoCodec,
+          audioCodec: mkvInfo?.audioCodecName || record.audioCodec,
+          hasUnsupportedVideoCodec: mkvInfo ? !mkvInfo.isBrowserCompatibleVideo : record.hasUnsupportedVideoCodec,
+          isAudioOnly: mkvInfo ? mkvInfo.isAudioOnlyPlayable || !mkvInfo.hasVideoTrack : record.isAudioOnly,
+          issueDescription: mkvInfo?.issueDescription,
+          recommendedFfmpegCommand: mkvInfo?.recommendedFfmpegCommand,
+          losslessRemuxCommand: mkvInfo?.losslessRemuxCommand
+        }
+      };
+
+      setPlaylist((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+      setCurrentVideo(item);
+      setIsLibraryOpen(false);
+      library.recordPlayback(record.id, resume ? record.playbackPosition : 0, record.duration || 0, true);
+    },
+    [library, showToast]
+  );
+
+  // Time & History tracking (unified between History & Media Library)
   const handleTimeUpdate = useCallback(
     (time: number, duration: number) => {
       setCurrentPlaybackTime(time);
@@ -429,6 +511,7 @@ export default function App() {
         const now = Date.now();
         if (now - lastHistorySyncRef.current > 4000 || (duration > 0 && time / duration > 0.95)) {
           lastHistorySyncRef.current = now;
+          const completed = duration > 0 && time / duration >= 0.95;
           browserAPI.indexedDB.saveHistoryItem({
             id: currentVideo.id,
             name: currentVideo.title,
@@ -436,12 +519,14 @@ export default function App() {
             isLocalFile: !!currentVideo.originalFile,
             duration: duration,
             position: time,
-            completed: duration > 0 && time / duration >= 0.95
+            lastPlayed: now,
+            completed
           });
+          library.recordPlayback(currentVideo.id, time, duration, false);
         }
       }
     },
-    [currentVideo]
+    [currentVideo, library]
   );
 
   const handleRemoveFromPlaylist = useCallback((id: string) => {
@@ -518,12 +603,23 @@ export default function App() {
       {/* Toast Overlay */}
       <Toast toasts={toasts} onDismiss={dismissToast} />
 
-      {/* Main View: Empty State vs Video Player */}
-      {!currentVideo ? (
+      {/* Main View: Full Media Library vs Empty State vs Video Player */}
+      {isLibraryOpen ? (
+        <MediaLibrary
+          library={library}
+          hasActivePlayer={Boolean(currentVideo)}
+          onReturnToPlayer={() => setIsLibraryOpen(false)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onPlayLibraryVideo={handlePlayLibraryVideo}
+          onShowToast={showToast}
+        />
+      ) : !currentVideo ? (
         <EmptyState
           onOpenFiles={handleOpenLocalFiles}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenShortcuts={() => setIsShortcutsOpen(true)}
+          onOpenLibrary={() => setIsLibraryOpen(true)}
+          libraryCount={library.videos.length}
         />
       ) : (
         <VideoPlayer
@@ -532,7 +628,7 @@ export default function App() {
           settings={playerSettings}
           subtitleSettings={subtitleSettings}
           bookmarks={bookmarks}
-          onBackToLibrary={() => setCurrentVideo(null)}
+          onBackToLibrary={() => setIsLibraryOpen(true)}
           onSelectVideo={handleSelectVideo}
           onNextVideo={handleNextVideo}
           onPrevVideo={handlePrevVideo}
@@ -565,6 +661,12 @@ export default function App() {
           onTimeUpdate={handleTimeUpdate}
           onRegisterSeek={(seekFn) => {
             seekToVideoRef.current = seekFn;
+          }}
+          onOpenLibrary={() => setIsLibraryOpen(true)}
+          onAddCurrentToLibrary={() => {
+            if (currentVideo) {
+              library.addCurrentPlayingVideo(currentVideo);
+            }
           }}
         />
       )}

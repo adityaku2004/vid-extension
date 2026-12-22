@@ -4,13 +4,35 @@
  */
 
 import { WatchHistoryItem, LibraryFolder, LibraryItem } from './types';
+import {
+  LibraryVideoRecord,
+  LibraryCollection,
+  ThumbnailRecord,
+  StorageEstimateInfo
+} from '../types/library';
 
 const DB_NAME = 'CineMediaPlayerDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+
+export interface DBWriteResult {
+  ok: boolean;
+  quotaExceeded?: boolean;
+  error?: string;
+}
+
+function isQuotaError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const name = (err as { name?: string }).name || '';
+  const message = (err as { message?: string }).message || '';
+  return (
+    name === 'QuotaExceededError' ||
+    name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    /quota/i.test(message)
+  );
+}
 
 export class IndexedDBManager {
   private db: IDBDatabase | null = null;
-  private isConnecting: boolean = false;
   private initPromise: Promise<IDBDatabase | null> | null = null;
 
   private async getDB(): Promise<IDBDatabase | null> {
@@ -23,40 +45,75 @@ export class IndexedDBManager {
     }
 
     this.initPromise = new Promise((resolve) => {
-      const request = window.indexedDB.open(DB_NAME, DB_VERSION);
+      try {
+        const request = window.indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
+        request.onupgradeneeded = (event) => {
+          const db = (event.target as IDBOpenDBRequest).result;
 
-        // 1. History Store
-        if (!db.objectStoreNames.contains('history')) {
-          const historyStore = db.createObjectStore('history', { keyPath: 'id' });
-          historyStore.createIndex('lastPlayed', 'lastPlayed', { unique: false });
-          historyStore.createIndex('isFavorite', 'isFavorite', { unique: false });
-          historyStore.createIndex('completed', 'completed', { unique: false });
-        }
+          // 1. History Store (existing)
+          if (!db.objectStoreNames.contains('history')) {
+            const historyStore = db.createObjectStore('history', { keyPath: 'id' });
+            historyStore.createIndex('lastPlayed', 'lastPlayed', { unique: false });
+            historyStore.createIndex('isFavorite', 'isFavorite', { unique: false });
+            historyStore.createIndex('completed', 'completed', { unique: false });
+          }
 
-        // 2. Library Folders Store
-        if (!db.objectStoreNames.contains('folders')) {
-          db.createObjectStore('folders', { keyPath: 'id' });
-        }
+          // 2. Library Folders Store (existing)
+          if (!db.objectStoreNames.contains('folders')) {
+            db.createObjectStore('folders', { keyPath: 'id' });
+          }
 
-        // 3. Library Files Store
-        if (!db.objectStoreNames.contains('libraryItems')) {
-          const itemsStore = db.createObjectStore('libraryItems', { keyPath: 'id' });
-          itemsStore.createIndex('folderId', 'folderId', { unique: false });
-        }
-      };
+          // 3. Library Files Store (existing legacy items)
+          if (!db.objectStoreNames.contains('libraryItems')) {
+            const itemsStore = db.createObjectStore('libraryItems', { keyPath: 'id' });
+            itemsStore.createIndex('folderId', 'folderId', { unique: false });
+          }
 
-      request.onsuccess = () => {
-        this.db = request.result;
-        resolve(this.db);
-      };
+          // 4. Rich Media Library Videos Store (v2)
+          if (!db.objectStoreNames.contains('libraryVideos')) {
+            const videoStore = db.createObjectStore('libraryVideos', { keyPath: 'id' });
+            videoStore.createIndex('dateAdded', 'dateAdded', { unique: false });
+            videoStore.createIndex('lastPlayed', 'lastPlayed', { unique: false });
+            videoStore.createIndex('playCount', 'playCount', { unique: false });
+            videoStore.createIndex('isFavorite', 'isFavorite', { unique: false });
+            videoStore.createIndex('completed', 'completed', { unique: false });
+            videoStore.createIndex('folderId', 'folderId', { unique: false });
+            videoStore.createIndex('fileExtension', 'fileExtension', { unique: false });
+          }
 
-      request.onerror = (e) => {
-        console.warn('IndexedDB connection error:', e);
+          // 5. Custom Collections Store (v2)
+          if (!db.objectStoreNames.contains('collections')) {
+            const colStore = db.createObjectStore('collections', { keyPath: 'id' });
+            colStore.createIndex('parentId', 'parentId', { unique: false });
+          }
+
+          // 6. Thumbnail / Poster Cache Store (v2)
+          if (!db.objectStoreNames.contains('thumbnails')) {
+            db.createObjectStore('thumbnails', { keyPath: 'id' });
+          }
+        };
+
+        request.onsuccess = () => {
+          this.db = request.result;
+          this.db.onversionchange = () => {
+            this.db?.close();
+            this.db = null;
+            this.initPromise = null;
+          };
+          resolve(this.db);
+        };
+
+        request.onerror = (e) => {
+          console.warn('IndexedDB connection error:', e);
+          this.initPromise = null;
+          resolve(null);
+        };
+      } catch (e) {
+        console.warn('IndexedDB open failed:', e);
+        this.initPromise = null;
         resolve(null);
-      };
+      }
     });
 
     return this.initPromise;
@@ -72,7 +129,10 @@ export class IndexedDBManager {
       try {
         const tx = db.transaction('history', 'readwrite');
         const store = tx.objectStore('history');
-        store.put(item);
+        store.put({
+          ...item,
+          lastPlayed: item.lastPlayed ?? Date.now()
+        });
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
       } catch (e) {
@@ -113,7 +173,6 @@ export class IndexedDBManager {
 
   async getContinueWatching(): Promise<WatchHistoryItem[]> {
     const all = await this.getHistory();
-    // Return items that have started, position > 5s, not completed, and less than 95% of duration
     return all.filter((item) => {
       if (item.completed) return false;
       if (item.position < 5) return false;
@@ -232,7 +291,6 @@ export class IndexedDBManager {
       try {
         const tx = db.transaction(['folders', 'libraryItems'], 'readwrite');
         tx.objectStore('folders').delete(folderId);
-        // Clean items in this folder
         const itemsStore = tx.objectStore('libraryItems');
         const index = itemsStore.index('folderId');
         const req = index.openCursor(IDBKeyRange.only(folderId));
@@ -293,6 +351,395 @@ export class IndexedDBManager {
       }
     });
   }
+
+  // ==================== RICH MEDIA LIBRARY VIDEOS (v2) ====================
+
+  async getAllLibraryVideos(): Promise<LibraryVideoRecord[]> {
+    const db = await this.getDB();
+    if (!db) return [];
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('libraryVideos', 'readonly');
+        const req = tx.objectStore('libraryVideos').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  async getLibraryVideo(id: string): Promise<LibraryVideoRecord | null> {
+    const db = await this.getDB();
+    if (!db) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('libraryVideos', 'readonly');
+        const req = tx.objectStore('libraryVideos').get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async saveLibraryVideo(video: LibraryVideoRecord): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('libraryVideos', 'readwrite');
+        tx.objectStore('libraryVideos').put(video);
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Failed to save video metadata'
+          });
+        tx.onabort = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Transaction aborted'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async saveLibraryVideosBatch(videos: LibraryVideoRecord[]): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+    if (videos.length === 0) return { ok: true };
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('libraryVideos', 'readwrite');
+        const store = tx.objectStore('libraryVideos');
+        for (const v of videos) {
+          store.put(v);
+        }
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Batch save failed'
+          });
+        tx.onabort = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Batch save aborted'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async deleteLibraryVideos(ids: string[]): Promise<void> {
+    const db = await this.getDB();
+    if (!db || ids.length === 0) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(['libraryVideos', 'thumbnails'], 'readwrite');
+        const videoStore = tx.objectStore('libraryVideos');
+        const thumbStore = tx.objectStore('thumbnails');
+        for (const id of ids) {
+          videoStore.delete(id);
+          thumbStore.delete(id);
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  // ==================== COLLECTIONS (v2) ====================
+
+  async getCollections(): Promise<LibraryCollection[]> {
+    const db = await this.getDB();
+    if (!db) return [];
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('collections', 'readonly');
+        const req = tx.objectStore('collections').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  async saveCollection(collection: LibraryCollection): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('collections', 'readwrite');
+        tx.objectStore('collections').put(collection);
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Failed to save collection'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async deleteCollection(collectionId: string): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(['collections', 'libraryVideos'], 'readwrite');
+        const colStore = tx.objectStore('collections');
+        colStore.delete(collectionId);
+
+        // Detach child collections (promote to root)
+        const colReq = colStore.openCursor();
+        colReq.onsuccess = (e) => {
+          const cursor = (e.target as IDBRequest).result;
+          if (cursor) {
+            const col: LibraryCollection = cursor.value;
+            if (col.parentId === collectionId) {
+              col.parentId = null;
+              cursor.update(col);
+            }
+            cursor.continue();
+          }
+        };
+
+        // Remove collectionId from videos without deleting the videos
+        const videoStore = tx.objectStore('libraryVideos');
+        const vReq = videoStore.openCursor();
+        vReq.onsuccess = (e) => {
+          const cursor = (e.target as IDBRequest).result;
+          if (cursor) {
+            const v: LibraryVideoRecord = cursor.value;
+            if (Array.isArray(v.collectionIds) && v.collectionIds.includes(collectionId)) {
+              v.collectionIds = v.collectionIds.filter((c) => c !== collectionId);
+              cursor.update(v);
+            }
+            cursor.continue();
+          }
+        };
+
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  // ==================== THUMBNAILS CACHE (v2) ====================
+
+  async saveThumbnail(id: string, dataUrl: string): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+
+    const record: ThumbnailRecord = {
+      id,
+      dataUrl,
+      updatedAt: Date.now(),
+      sizeBytes: dataUrl.length
+    };
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('thumbnails', 'readwrite');
+        tx.objectStore('thumbnails').put(record);
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Thumbnail cache write failed'
+          });
+        tx.onabort = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Thumbnail cache write aborted'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async getThumbnail(id: string): Promise<string | null> {
+    const db = await this.getDB();
+    if (!db) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('thumbnails', 'readonly');
+        const req = tx.objectStore('thumbnails').get(id);
+        req.onsuccess = () => {
+          const rec: ThumbnailRecord | undefined = req.result;
+          resolve(rec?.dataUrl || null);
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async getAllThumbnails(): Promise<Record<string, string>> {
+    const db = await this.getDB();
+    if (!db) return {};
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('thumbnails', 'readonly');
+        const req = tx.objectStore('thumbnails').getAll();
+        req.onsuccess = () => {
+          const result: Record<string, string> = {};
+          const list: ThumbnailRecord[] = req.result || [];
+          for (const rec of list) {
+            if (rec?.id && rec?.dataUrl) {
+              result[rec.id] = rec.dataUrl;
+            }
+          }
+          resolve(result);
+        };
+        req.onerror = () => resolve({});
+      } catch {
+        resolve({});
+      }
+    });
+  }
+
+  async deleteThumbnail(id: string): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('thumbnails', 'readwrite');
+        tx.objectStore('thumbnails').delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  async clearThumbnails(): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(['thumbnails', 'libraryVideos'], 'readwrite');
+        tx.objectStore('thumbnails').clear();
+
+        // Keep all library video entries; just reset thumbnail flag
+        const req = tx.objectStore('libraryVideos').openCursor();
+        req.onsuccess = (e) => {
+          const cursor = (e.target as IDBRequest).result;
+          if (cursor) {
+            const v: LibraryVideoRecord = cursor.value;
+            if (v.hasThumbnail || v.customPoster) {
+              v.hasThumbnail = false;
+              v.customPoster = false;
+              v.thumbnailUpdatedAt = undefined;
+              v.thumbnailFailed = false;
+              cursor.update(v);
+            }
+            cursor.continue();
+          }
+        };
+
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  async getStorageInfo(): Promise<StorageEstimateInfo> {
+    let usageBytes: number | undefined;
+    let quotaBytes: number | undefined;
+    if (typeof navigator !== 'undefined' && navigator.storage?.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        usageBytes = est.usage;
+        quotaBytes = est.quota;
+      } catch {
+        // Ignore estimate errors
+      }
+    }
+
+    const db = await this.getDB();
+    if (!db) {
+      return { usageBytes, quotaBytes, thumbnailCount: 0, thumbnailBytes: 0 };
+    }
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('thumbnails', 'readonly');
+        const req = tx.objectStore('thumbnails').openCursor();
+        let thumbnailCount = 0;
+        let thumbnailBytes = 0;
+        req.onsuccess = (e) => {
+          const cursor = (e.target as IDBRequest).result;
+          if (cursor) {
+            const rec: ThumbnailRecord = cursor.value;
+            thumbnailCount += 1;
+            thumbnailBytes += rec.sizeBytes || rec.dataUrl?.length || 0;
+            cursor.continue();
+          } else {
+            resolve({ usageBytes, quotaBytes, thumbnailCount, thumbnailBytes });
+          }
+        };
+        req.onerror = () =>
+          resolve({ usageBytes, quotaBytes, thumbnailCount: 0, thumbnailBytes: 0 });
+      } catch {
+        resolve({ usageBytes, quotaBytes, thumbnailCount: 0, thumbnailBytes: 0 });
+      }
+    });
+  }
 }
 
 export const indexedDBManager = new IndexedDBManager();
+

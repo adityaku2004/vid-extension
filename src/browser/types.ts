@@ -21,7 +21,10 @@ export interface WatchHistoryItem {
 export interface LibraryFolder {
   id: string;
   name: string;
+  path?: string;
+  parentId?: string | null;
   dateAdded: number;
+  lastScanned?: number;
   fileCount: number;
   handle?: any; // FileSystemDirectoryHandle if supported
 }

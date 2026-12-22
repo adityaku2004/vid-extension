@@ -18,21 +18,59 @@ export function cleanTitleFromFilename(filename: string): string {
   return nameWithoutExt.replace(/[_.]+/g, ' ').trim();
 }
 
+export const SUPPORTED_VIDEO_EXTENSIONS = [
+  'mp4',
+  'mkv',
+  'webm',
+  'avi',
+  'mov',
+  'm4v',
+  'mpeg',
+  'mpg',
+  'ogv',
+  'ts',
+  'm2ts',
+  'mts',
+  'vob',
+  'flv',
+  'wmv',
+  '3gp',
+  'divx',
+  'asf'
+] as const;
+
+/**
+ * Returns lowercase file extension without dot
+ */
+export function getFileExtension(filename: string): string {
+  if (!filename) return '';
+  const parts = filename.split('.');
+  if (parts.length < 2) return '';
+  return (parts.pop() || '').toLowerCase().trim();
+}
+
 /**
  * Checks if a file is a supported video type
  */
 export function isVideoFile(file: File): boolean {
-  if (file.type && (file.type.startsWith('video/') || file.type.includes('matroska') || file.type.includes('mkv'))) return true;
-  const ext = file.name.split('.').pop()?.toLowerCase();
-  return ['mp4', 'mkv', 'webm', 'mov', 'm4v', 'ogv', 'avi'].includes(ext || '');
+  if (
+    file.type &&
+    (file.type.startsWith('video/') ||
+      file.type.includes('matroska') ||
+      file.type.includes('mkv'))
+  ) {
+    return true;
+  }
+  const ext = getFileExtension(file.name);
+  return (SUPPORTED_VIDEO_EXTENSIONS as readonly string[]).includes(ext);
 }
 
 /**
  * Checks if a file is a subtitle file
  */
 export function isSubtitleFile(file: File): boolean {
-  const ext = file.name.split('.').pop()?.toLowerCase();
-  return ['srt', 'vtt', 'ass', 'ssa', 'sub', 'sbv'].includes(ext || '');
+  const ext = getFileExtension(file.name);
+  return ['srt', 'vtt', 'ass', 'ssa', 'sub', 'sbv'].includes(ext);
 }
 
 /**
