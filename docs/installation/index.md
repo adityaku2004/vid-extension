@@ -38,7 +38,7 @@ The fastest way to test the Firefox extension locally with zero signing requirem
    ```
 
 3. Click **Load Temporary Add-on...**.
-4. Browse to your project folder and select **`dist-firefox/manifest.json`** (or **`release/cine-media-player-v1.0.0.xpi`** if already packaged).
+4. Browse to your project folder and select **`dist-firefox/manifest.json`** (or **`release/cine-media-player-v1.1.0.xpi`** if already packaged).
 5. The **Cine Media Player** icon now appears in the Firefox toolbar. Click **Inspect** on `about:debugging` to view background/content logs, or **Reload** after rebuilding.
 
 ::: info Persistence
@@ -60,7 +60,7 @@ npm run build:xpi
 This executes `scripts/build-extension.js firefox` (forcing `NODE_ENV=production`) followed by `scripts/package-xpi.js`, generating:
 
 ```text
-release/cine-media-player-v1.0.0.xpi
+release/cine-media-player-v1.1.0.xpi
 ```
 
 ### Step 2: Validate Before Installing (Optional)
@@ -68,7 +68,7 @@ release/cine-media-player-v1.0.0.xpi
 Run Mozilla's official validator against the `.xpi` archive:
 
 ```bash
-npx addons-linter release/cine-media-player-v1.0.0.xpi
+npx addons-linter release/cine-media-player-v1.1.0.xpi
 ```
 
 ### Step 3: Install the `.xpi` in Firefox
@@ -79,7 +79,7 @@ Standard release builds of Firefox require Mozilla signatures for permanent `.xp
 2. Search for `xpinstall.signatures.required` and set it to **`false`**.
 3. Open `about:addons` (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>A</kbd>).
 4. Click the gear icon (**Tools for all add-ons**) and choose **Install Add-on From File...**.
-5. Select `release/cine-media-player-v1.0.0.xpi` and click **Add**.
+5. Select `release/cine-media-player-v1.1.0.xpi` and click **Add**.
 
 For automated disposable browser profile testing from the CLI, you can also run:
 

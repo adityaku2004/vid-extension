@@ -99,7 +99,7 @@ const tree: TreeItem = {
       desc: 'Node ESM build, PNG icon generation, and Firefox .xpi packaging scripts.',
       children: [
         { name: 'build-extension.js', type: 'file', desc: 'Builds Vite multi-entry HTML + esbuild extension scripts into dist-chrome/ & dist-firefox/' },
-        { name: 'package-xpi.js', type: 'file', desc: 'Zero-dependency PKZip archiver outputting release/cine-media-player-v1.0.0.xpi' },
+        { name: 'package-xpi.js', type: 'file', desc: 'Zero-dependency PKZip archiver outputting release/cine-media-player-v1.1.0.xpi' },
         { name: 'generate-icons.js', type: 'file', desc: 'Generates valid 16x16, 48x48, and 128x128 RGBA PNG icons' }
       ]
     },

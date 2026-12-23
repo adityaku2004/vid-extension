@@ -65,5 +65,5 @@ Complete module-by-module engineering reference grounded directly in the source 
 | Script Path | Core Responsibility | Output Artifact |
 | :--- | :--- | :--- |
 | `scripts/build-extension.js` | Forces `NODE_ENV=production`, runs `vite build`, bundles `background.ts` and `content.ts` with `esbuild`, and copies icons + target manifest (`chrome` MV3 or `firefox` MV2). | `dist-chrome/` or `dist-firefox/` |
-| `scripts/package-xpi.js` | Pure Node PKZip creator archiving `dist-firefox/` cleanly into an AMO-ready `.xpi` package without `node_modules` or dev files. | `release/cine-media-player-v1.0.0.xpi` |
+| `scripts/package-xpi.js` | Pure Node PKZip creator archiving `dist-firefox/` cleanly into an AMO-ready `.xpi` package without `node_modules` or dev files. | `release/cine-media-player-v1.1.0.xpi` |
 | `scripts/generate-icons.js` | Deterministic Node RGBA PNG encoder producing valid `16×16`, `48×48`, and `128×128` PNG files compliant with AMO image checks. | `public/icon16.png`, `icon48.png`, `icon128.png` |

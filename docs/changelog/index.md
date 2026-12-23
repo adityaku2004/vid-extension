@@ -6,9 +6,28 @@ All notable releases of **Cine Media Player** are documented here in reverse chr
 
 ---
 
+## v1.1.0 — Smart Media Library, Timeline Preview & Seeking Fixes
+
+**Release Date:** 2026-12-23 (Current Repository Release `1.1.0`)
+**Targets:** Mozilla Firefox (Manifest V2, Gecko `109.0+`), Chromium (Manifest V3), Standalone Web App (`dist/`)
+
+### Added
+- **Smart Media Library & Media Center**: Upgraded `CineMediaPlayerDB` (IndexedDB schema v3) with dedicated **TV Shows**, **Playlists**, **Collections**, **Continue Watching**, **Recently Added**, **Most Played**, and **Library Settings** sections alongside a cinematic **Featured Hero** banner and collapsible sidebar navigation.
+- **TV Show & Playlist Queue Playback**: Added automatic episode parsing (`mediaParser.ts`), season/episode grouping (`TVShowsView.tsx`), custom playlist management (`PlaylistsView.tsx`), and sequential autoplay queuing directly inside the main player.
+- **Video Details & Metadata Management**: Added `VideoDetailsModal.tsx`, `CollectionModal.tsx`, and `libraryMetadata.ts` for rich local metadata editing, poster/thumbnail management, and library organization.
+- **VLC-Style Timeline Hover Preview**: Added floating thumbnail and timestamp preview when hovering across the playback seekbar without interrupting, pausing, or seeking the main video element.
+
+### Improvements
+- **Packaging & Release Bump**: Updated repository, Firefox MV2 manifest, Chrome MV3 manifest, docs, and XPI packaging output to `v1.1.0` (`release/cine-media-player-v1.1.0.xpi`) while preserving Mozilla AMO `data_collection_permissions: { required: ["none"] }`.
+
+### Bug Fixes
+- **Accurate Backward Seeking**: Fixed backward seek jumps moving further than the configured interval (e.g., 6s or 9s instead of 3s) so repeated step-back actions match the user's setting precisely.
+
+---
+
 ## v1.0.0 — Initial Extension & Player Release
 
-**Release Date:** 2026 (Current Repository Release `1.0.0`)
+**Release Date:** 2026 (Previous Release `1.0.0`)
 **Targets:** Mozilla Firefox (Manifest V2, Gecko `109.0+`), Chromium (Manifest V3), Standalone Web App (`dist/`)
 
 ### Added
@@ -34,7 +53,7 @@ All notable releases of **Cine Media Player** are documented here in reverse chr
 ---
 
 <!-- Future Release Template
-## v1.1.0 — YYYY-MM-DD
+## v1.2.0 — YYYY-MM-DD
 
 ### Added
 - ...

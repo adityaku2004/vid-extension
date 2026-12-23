@@ -93,5 +93,5 @@
   <rect x="636" y="336" width="292" height="88" rx="14" class="d-panel-alt"/>
   <text x="654" y="362" class="d-accent-text">BUILD ARTIFACTS (GITIGNORED)</text>
   <text x="654" y="384" class="d-mono">dist/ · dist-chrome/ · dist-firefox/</text>
-  <text x="654" y="404" class="d-mono">release/cine-media-player-v1.0.0.xpi</text>
+  <text x="654" y="404" class="d-mono">release/cine-media-player-v1.1.0.xpi</text>
 </svg>

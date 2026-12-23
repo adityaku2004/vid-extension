@@ -1,6 +1,6 @@
 # Known Issues & Browser Limitations
 
-Every item below stems from real browser sandbox rules or verified implementation boundaries in the current `v1.0.0` codebase.
+Every item below stems from real browser sandbox rules or verified implementation boundaries in the current `v1.1.0` codebase.
 
 ## 1. Local File Handles Across Browser Restarts (Firefox & Web Sandbox)
 

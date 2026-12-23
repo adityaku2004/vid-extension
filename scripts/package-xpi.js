@@ -16,13 +16,13 @@ if (!fs.existsSync(releaseDir)) {
 
 // Read version from manifest
 const manifestPath = path.join(distFirefox, 'manifest.json');
-let version = '1.0.0';
+let version = '1.1.0';
 if (fs.existsSync(manifestPath)) {
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     if (manifest.version) version = manifest.version;
   } catch (err) {
-    console.warn('⚠️ Could not parse manifest.json version, using fallback 1.0.0');
+    console.warn('⚠️ Could not parse manifest.json version, using fallback 1.1.0');
   }
 }
 

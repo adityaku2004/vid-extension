@@ -1,6 +1,6 @@
 # Developer Documentation
 
-Cine Media Player builds from a single **React 19 + TypeScript** codebase into three targets: a standalone web SPA (`dist/`), a Chromium Manifest V3 extension (`dist-chrome/`), and an AMO-compliant Firefox Manifest V2 extension (`dist-firefox/` and `release/cine-media-player-v1.0.0.xpi`).
+Cine Media Player builds from a single **React 19 + TypeScript** codebase into three targets: a standalone web SPA (`dist/`), a Chromium Manifest V3 extension (`dist-chrome/`), and an AMO-compliant Firefox Manifest V2 extension (`dist-firefox/` and `release/cine-media-player-v1.1.0.xpi`).
 
 ## Build & System Architecture
 
@@ -128,7 +128,7 @@ Starts Vite on `http://localhost:3000`.
 | `npm run build` | `dist/` | Compiles standalone Vite web app |
 | `npm run build:chrome` | `dist-chrome/` | Builds UI (`NODE_ENV=production`), bundles `background.js` & `content.js` with esbuild, writes Chrome MV3 `manifest.json` + icons |
 | `npm run build:firefox` | `dist-firefox/` | Same pipeline using `src/extension/manifest.firefox.json` (MV2) |
-| `npm run build:xpi` | `release/cine-media-player-v1.0.0.xpi` | Builds Firefox MV2 extension and packages a PKZip `.xpi` via `scripts/package-xpi.js` |
+| `npm run build:xpi` | `release/cine-media-player-v1.1.0.xpi` | Builds Firefox MV2 extension and packages a PKZip `.xpi` via `scripts/package-xpi.js` |
 | `npm run build:all` | `dist-chrome/`, `dist-firefox/`, `release/*.xpi` | Runs Chrome, Firefox, and XPI targets sequentially |
 | `npm run clean` | — | Removes `dist`, `dist-chrome`, and `dist-firefox` |
 
@@ -156,7 +156,7 @@ Runs `tsc --noEmit` across the extension source code.
 
 ```bash
 npm run build:xpi
-npx addons-linter release/cine-media-player-v1.0.0.xpi
+npx addons-linter release/cine-media-player-v1.1.0.xpi
 ```
 
 Verify `0` errors and `0` warnings before submitting to AMO.

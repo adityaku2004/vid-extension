@@ -1,11 +1,13 @@
 # Roadmap
 
-The roadmap below clearly distinguishes **already shipped capabilities (`v1.0.0`)** from **planned future enhancements** identified directly from architecture notes and partial UI surfaces in the codebase.
+The roadmap below clearly distinguishes **already shipped capabilities (`v1.1.0`)** from **planned future enhancements** identified directly from architecture notes and partial UI surfaces in the codebase.
 
-## Implemented Today (`v1.0.0`)
+## Implemented Today (`v1.1.0`)
 
 - Cross-browser extension packaging (**Firefox MV2 + `.xpi`**, **Chromium MV3**, and **Standalone Web SPA**)
-- Fast keyframe seeking (`fastSeek()` + `450ms` coalescing + `200ms` buffer debounce + optimistic timeline UI)
+- Smart Media Library (`CineMediaPlayerDB` v3) with Featured Hero banner, TV Shows & episode grouping, custom Playlists, Collections, and sequential queue autoplay
+- VLC-style floating timeline hover preview (thumbnail + timestamp) without interrupting playback
+- Fast keyframe seeking (`fastSeek()` + `450ms` coalescing + `200ms` buffer debounce + optimistic timeline UI) and exact configured backward-skip intervals
 - Client-side MKV EBML header inspection (`16 MB` cap), embedded text subtitle extraction (`128 MB` cap), and `CodecDiagnosticModal` with copyable `ffmpeg` commands
 - External subtitle support (`.srt`, `.vtt`, `.ass`, `.ssa`, `.sub`, `.sbv`) with live `±0.5s` sync offset
 - Web Audio API `GainNode` amplification up to `200%`

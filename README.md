@@ -181,7 +181,7 @@ Open **`http://localhost:3000`** in any browser to drag-and-drop local `.mkv`, `
 | **Web SPA** | `npm run build` | `dist/` | Standard Web App |
 | **Chromium** | `npm run build:chrome` | `dist-chrome/` | Manifest V3 |
 | **Firefox (Unpacked)** | `npm run build:firefox` | `dist-firefox/` | Manifest V2 |
-| **Firefox (`.xpi` Package)** | `npm run build:xpi` | `release/cine-media-player-v1.0.0.xpi` | Manifest V2 (Zipped) |
+| **Firefox (`.xpi` Package)** | `npm run build:xpi` | `release/cine-media-player-v1.1.0.xpi` | Manifest V2 (Zipped) |
 | **All Targets** | `npm run build:all` | `dist-chrome/`, `dist-firefox/`, `release/*.xpi` | MV3 + MV2 + XPI |
 
 ```bash
@@ -219,18 +219,18 @@ Firefox uses **Manifest V2** with `browser_specific_settings.gecko` configured f
    ```
 2. Navigate to **`about:debugging#/runtime/this-firefox`** in Firefox.
 3. Click **Load Temporary Add-on...**
-4. Select **`dist-firefox/manifest.json`** (or **`release/cine-media-player-v1.0.0.xpi`**).
+4. Select **`dist-firefox/manifest.json`** (or **`release/cine-media-player-v1.1.0.xpi`**).
 5. Use **Inspect** to view background/content console logs and **Reload** after rebuilds.
 
 #### Method B: Creating the `.xpi` Package (Production & AMO Submission)
 ```bash
 npm run build:xpi
 ```
-This runs `scripts/build-extension.js firefox` (forcing `NODE_ENV=production`) followed by `scripts/package-xpi.js`, producing a clean PKZip-compliant archive at **`release/cine-media-player-v1.0.0.xpi`** containing only production assets (no `node_modules` or source maps).
+This runs `scripts/build-extension.js firefox` (forcing `NODE_ENV=production`) followed by `scripts/package-xpi.js`, producing a clean PKZip-compliant archive at **`release/cine-media-player-v1.1.0.xpi`** containing only production assets (no `node_modules` or source maps).
 
 You can also validate the generated `.xpi` locally using Mozilla's official linter:
 ```bash
-npx addons-linter release/cine-media-player-v1.0.0.xpi
+npx addons-linter release/cine-media-player-v1.1.0.xpi
 ```
 
 #### Method C: Permanent Unsigned `.xpi` Install in Firefox Developer / Nightly
@@ -238,7 +238,7 @@ npx addons-linter release/cine-media-player-v1.0.0.xpi
 1. Open `about:config` and accept the caution prompt.
 2. Set **`xpinstall.signatures.required`** to **`false`**.
 3. Open `about:addons` (`Ctrl+Shift+A`), click the **Gear (⚙️)** icon → **Install Add-on From File...**
-4. Select **`release/cine-media-player-v1.0.0.xpi`** and confirm **Add**.
+4. Select **`release/cine-media-player-v1.1.0.xpi`** and confirm **Add**.
 
 #### Method D: Automated Live Testing with `web-ext`
 ```bash
@@ -383,7 +383,7 @@ cine-media-player/
 | `npm run build` | Builds standalone web application bundle into `dist/` |
 | `npm run build:chrome` | Compiles Chrome MV3 extension into `dist-chrome/` |
 | `npm run build:firefox` | Compiles Firefox MV2 extension into `dist-firefox/` |
-| `npm run build:xpi` | Compiles Firefox MV2 extension and packages `release/cine-media-player-v1.0.0.xpi` |
+| `npm run build:xpi` | Compiles Firefox MV2 extension and packages `release/cine-media-player-v1.1.0.xpi` |
 | `npm run build:all` | Compiles Chrome MV3, Firefox MV2, and Firefox `.xpi` |
 | `npm run lint` | Runs `tsc --noEmit` to verify TypeScript types |
 | `npm run clean` | Removes `dist`, `dist-chrome`, and `dist-firefox` |

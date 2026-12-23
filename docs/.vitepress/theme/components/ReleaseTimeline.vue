@@ -5,10 +5,23 @@ import { withBase } from 'vitepress';
 <template>
   <div class="cine-timeline-list">
     <div class="cine-timeline-item">
-      <div class="cine-tl-badge live">v1.0.0 · Current Release</div>
+      <div class="cine-tl-badge live">v1.1.0 · Current Release</div>
+      <h4>Smart Media Library, Timeline Preview &amp; Seeking Fixes</h4>
+      <p>
+        Declared in <code>package.json</code>, <code>manifest.firefox.json</code>, and <code>manifest.chrome.json</code>. Ships standalone Web SPA (<code>dist/</code>), Chromium MV3 (<code>dist-chrome/</code>), Firefox MV2 (<code>dist-firefox/</code>), and automated PKZip packaging (<code>release/cine-media-player-v1.1.0.xpi</code>).
+      </p>
+      <ul>
+        <li>Plex-inspired Media Library (IndexedDB v3) with Featured Hero, TV Shows, Playlists, Collections, and Library Settings</li>
+        <li>VLC-style floating timeline hover preview without interrupting active playback</li>
+        <li>Accurate step-back seeking matching the user's configured skip interval</li>
+      </ul>
+    </div>
+
+    <div class="cine-timeline-item">
+      <div class="cine-tl-badge">v1.0.0 · Previous Release</div>
       <h4>Cine Media Player Cross-Browser &amp; AMO-Compliant Release</h4>
       <p>
-        Declared in <code>package.json</code>, <code>manifest.firefox.json</code>, and <code>manifest.chrome.json</code>. Ships standalone Web SPA (<code>dist/</code>), Chromium MV3 (<code>dist-chrome/</code>), Firefox MV2 (<code>dist-firefox/</code>), and automated PKZip packaging (<code>release/cine-media-player-v1.0.0.xpi</code>).
+        Initial cross-browser release shipping standalone Web SPA (<code>dist/</code>), Chromium MV3 (<code>dist-chrome/</code>), Firefox MV2 (<code>dist-firefox/</code>), and PKZip packaging (<code>release/cine-media-player-v1.0.0.xpi</code>).
       </p>
       <ul>
         <li>Mozilla AMO compliance: <code>data_collection_permissions: { required: ["none"] }</code>, safe DOM construction in <code>content.ts</code>, valid 16/48/128 PNG icons</li>

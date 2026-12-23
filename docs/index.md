@@ -34,7 +34,7 @@ import { withBase } from 'vitepress';
 <div class="cine-release-banner">
   <div>
     <div class="cine-meta-line">
-      <span>Latest Repository Release: <strong>v1.0.0</strong></span>
+      <span>Latest Repository Release: <strong>v1.1.0</strong></span>
       <span aria-hidden="true">·</span>
       <span>Firefox MV2 (Gecko 109.0+) &amp; Chromium MV3</span>
       <span aria-hidden="true">·</span>
@@ -130,7 +130,7 @@ npm install
 # Run standalone web player on http://localhost:3000
 npm run dev
 
-# Build Firefox MV2 unpacked + .xpi package (release/cine-media-player-v1.0.0.xpi)
+# Build Firefox MV2 unpacked + .xpi package (release/cine-media-player-v1.1.0.xpi)
 npm run build:xpi
 
 # Build Chrome MV3 unpacked bundle (dist-chrome/)

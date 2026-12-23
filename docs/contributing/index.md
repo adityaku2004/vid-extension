@@ -65,7 +65,7 @@ Use clear, imperative commit messages (Conventional Commits style recommended):
    ```bash
    npm run lint
    npm run build:all
-   npx addons-linter release/cine-media-player-v1.0.0.xpi
+   npx addons-linter release/cine-media-player-v1.1.0.xpi
    npm --prefix docs run docs:build
    ```
 3. Ensure zero `innerHTML` regressions and maintain Firefox MV2 + Chromium MV3 compatibility.
@@ -75,7 +75,7 @@ Use clear, imperative commit messages (Conventional Commits style recommended):
 
 Include:
 - Browser name/version and OS
-- Extension version (`1.0.0`) and install method (`AMO`, `about:debugging`, `.xpi`, or unpacked)
+- Extension version (`1.1.0`) and install method (`AMO`, `about:debugging`, `.xpi`, or unpacked)
 - Clear reproduction steps
 - Relevant logs from `about:debugging` → **Inspect** or DevTools Console
 - MKV codec info (if media-related)
