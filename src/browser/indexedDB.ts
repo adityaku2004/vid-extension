@@ -7,12 +7,14 @@ import { WatchHistoryItem, LibraryFolder, LibraryItem } from './types';
 import {
   LibraryVideoRecord,
   LibraryCollection,
+  TVShowRecord,
+  CustomPlaylist,
   ThumbnailRecord,
   StorageEstimateInfo
 } from '../types/library';
 
 const DB_NAME = 'CineMediaPlayerDB';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 export interface DBWriteResult {
   ok: boolean;
@@ -88,9 +90,21 @@ export class IndexedDBManager {
             colStore.createIndex('parentId', 'parentId', { unique: false });
           }
 
-          // 6. Thumbnail / Poster Cache Store (v2)
+          // 6. Thumbnail / Poster / Backdrop Cache Store (v2)
           if (!db.objectStoreNames.contains('thumbnails')) {
             db.createObjectStore('thumbnails', { keyPath: 'id' });
+          }
+
+          // 7. TV Shows Store (v3)
+          if (!db.objectStoreNames.contains('tvShows')) {
+            const showStore = db.createObjectStore('tvShows', { keyPath: 'id' });
+            showStore.createIndex('dateAdded', 'dateAdded', { unique: false });
+            showStore.createIndex('title', 'title', { unique: false });
+          }
+
+          // 8. Custom Playlists Store (v3)
+          if (!db.objectStoreNames.contains('playlists')) {
+            db.createObjectStore('playlists', { keyPath: 'id' });
           }
         };
 
@@ -736,6 +750,126 @@ export class IndexedDBManager {
           resolve({ usageBytes, quotaBytes, thumbnailCount: 0, thumbnailBytes: 0 });
       } catch {
         resolve({ usageBytes, quotaBytes, thumbnailCount: 0, thumbnailBytes: 0 });
+      }
+    });
+  }
+
+  // ==================== TV SHOWS (v3) ====================
+
+  async getTVShows(): Promise<TVShowRecord[]> {
+    const db = await this.getDB();
+    if (!db) return [];
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('tvShows', 'readonly');
+        const req = tx.objectStore('tvShows').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  async saveTVShow(show: TVShowRecord): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('tvShows', 'readwrite');
+        tx.objectStore('tvShows').put(show);
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Failed to save TV show'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async deleteTVShow(showId: string): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(['tvShows', 'thumbnails'], 'readwrite');
+        tx.objectStore('tvShows').delete(showId);
+        tx.objectStore('thumbnails').delete(`show:${showId}`);
+        tx.objectStore('thumbnails').delete(`backdrop:show:${showId}`);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  // ==================== CUSTOM PLAYLISTS (v3) ====================
+
+  async getPlaylists(): Promise<CustomPlaylist[]> {
+    const db = await this.getDB();
+    if (!db) return [];
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('playlists', 'readonly');
+        const req = tx.objectStore('playlists').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  async savePlaylist(playlist: CustomPlaylist): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('playlists', 'readwrite');
+        tx.objectStore('playlists').put(playlist);
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Failed to save playlist'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async deletePlaylist(playlistId: string): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('playlists', 'readwrite');
+        tx.objectStore('playlists').delete(playlistId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
       }
     });
   }

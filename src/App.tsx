@@ -26,7 +26,7 @@ import { PlaylistPanel } from './components/Playlist/PlaylistPanel';
 import { SettingsModal } from './components/Settings/SettingsModal';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts/KeyboardShortcutsModal';
 import { AudioEqualizerModal } from './components/AudioEffects/AudioEqualizerModal';
-import { MediaLibrary } from './components/MediaLibrary/MediaLibrary';
+import { MediaLibrary, PlaybackQueueOptions } from './components/MediaLibrary/MediaLibrary';
 import { Toast } from './components/Common/Toast';
 
 const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
@@ -100,6 +100,15 @@ export default function App() {
   const [currentPlaybackDuration, setCurrentPlaybackDuration] = useState<number>(0);
   const seekToVideoRef = useRef<((time: number) => void) | null>(null);
   const lastHistorySyncRef = useRef<number>(0);
+  const activeQueueRef = useRef<{
+    type: 'show' | 'playlist';
+    ids: string[];
+    shuffle?: boolean;
+    repeat?: 'none' | 'all' | 'one';
+  } | null>(null);
+  const playLibraryVideoRef = useRef<
+    ((record: LibraryVideoRecord, resume?: boolean, queue?: PlaybackQueueOptions) => Promise<void>) | null
+  >(null);
 
   // Bookmarks State & Persistence
   const [bookmarks, setBookmarks] = useLocalStorage<VideoBookmark[]>(
@@ -162,22 +171,72 @@ export default function App() {
   }, []);
 
   const handleNextVideo = useCallback(() => {
-    if (!currentVideo || playlist.length === 0) return;
+    if (!currentVideo) return;
+
+    // Smart TV Show / Custom Playlist queue navigation
+    const q = activeQueueRef.current;
+    if (q && q.ids.length > 0) {
+      if (q.type === 'show' && !library.prefs.episodeAutoplayNext) {
+        return;
+      }
+      if (q.repeat === 'one') {
+        if (seekToVideoRef.current) seekToVideoRef.current(0);
+        return;
+      }
+      const idx = q.ids.indexOf(currentVideo.id);
+      if (idx !== -1) {
+        let nextId: string | null = null;
+        if (q.shuffle && q.ids.length > 1) {
+          const candidates = q.ids.filter((id) => id !== currentVideo.id);
+          nextId = candidates[Math.floor(Math.random() * candidates.length)];
+        } else if (idx < q.ids.length - 1) {
+          nextId = q.ids[idx + 1];
+        } else if (q.repeat === 'all') {
+          nextId = q.ids[0];
+        }
+        if (nextId) {
+          const nextRec = library.videos.find((v) => v.id === nextId);
+          if (nextRec && playLibraryVideoRef.current) {
+            playLibraryVideoRef.current(nextRec, false, q);
+            showToast(
+              q.type === 'show' ? `Up Next: ${nextRec.title}` : `Next in Playlist: ${nextRec.title}`
+            );
+            return;
+          }
+        }
+      }
+    }
+
+    if (playlist.length === 0) return;
     const currentIndex = playlist.findIndex((v) => v.id === currentVideo.id);
     if (currentIndex !== -1 && currentIndex < playlist.length - 1) {
       setCurrentVideo(playlist[currentIndex + 1]);
     } else if (playerSettings.loop && playlist.length > 0) {
       setCurrentVideo(playlist[0]);
     }
-  }, [currentVideo, playlist, playerSettings.loop]);
+  }, [currentVideo, playlist, playerSettings.loop, library.prefs.episodeAutoplayNext, library.videos, showToast]);
 
   const handlePrevVideo = useCallback(() => {
-    if (!currentVideo || playlist.length === 0) return;
+    if (!currentVideo) return;
+
+    const q = activeQueueRef.current;
+    if (q && q.ids.length > 0) {
+      const idx = q.ids.indexOf(currentVideo.id);
+      if (idx > 0) {
+        const prevRec = library.videos.find((v) => v.id === q.ids[idx - 1]);
+        if (prevRec && playLibraryVideoRef.current) {
+          playLibraryVideoRef.current(prevRec, false, q);
+          return;
+        }
+      }
+    }
+
+    if (playlist.length === 0) return;
     const currentIndex = playlist.findIndex((v) => v.id === currentVideo.id);
     if (currentIndex > 0) {
       setCurrentVideo(playlist[currentIndex - 1]);
     }
-  }, [currentVideo, playlist]);
+  }, [currentVideo, playlist, library.videos]);
 
   // Listen to Extension Runtime messages and Global Commands
   useEffect(() => {
@@ -429,7 +488,27 @@ export default function App() {
 
   // Play a video directly from the Media Library (local handle/session file or online URL)
   const handlePlayLibraryVideo = useCallback(
-    async (record: LibraryVideoRecord, resume = false) => {
+    async (record: LibraryVideoRecord, resume = false, queue?: PlaybackQueueOptions) => {
+      if (queue && queue.ids && queue.ids.length > 0 && queue.type) {
+        activeQueueRef.current = {
+          type: queue.type,
+          ids: queue.ids,
+          shuffle: queue.shuffle,
+          repeat: queue.repeat
+        };
+      } else if (record.mediaType === 'episode' && record.showId) {
+        const showEps = library.videos
+          .filter((v) => v.showId === record.showId && v.mediaType === 'episode')
+          .sort((a, b) => {
+            const sDiff = (a.seasonNumber || 1) - (b.seasonNumber || 1);
+            return sDiff !== 0 ? sDiff : (a.episodeNumber || 0) - (b.episodeNumber || 0);
+          })
+          .map((e) => e.id);
+        activeQueueRef.current = showEps.length > 1 ? { type: 'show', ids: showEps } : null;
+      } else {
+        activeQueueRef.current = null;
+      }
+
       let playbackUrl: string | null = null;
       let originalFile: File | undefined;
 
@@ -500,6 +579,7 @@ export default function App() {
     },
     [library, showToast]
   );
+  playLibraryVideoRef.current = handlePlayLibraryVideo;
 
   // Time & History tracking (unified between History & Media Library)
   const handleTimeUpdate = useCallback(

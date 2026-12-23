@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { FolderPlus, Film, Tv, GraduationCap, BookOpen, Video, Heart, Star, Sparkles, Music, Folder } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { FolderPlus, Film, Tv, GraduationCap, BookOpen, Video, Heart, Star, Sparkles, Music, Folder, ImagePlus } from 'lucide-react';
 import { Modal } from '../Common/Modal';
 import { LibraryCollection } from '../../types/library';
 import { generateId } from '../../utils/fileHelpers';
@@ -10,6 +10,7 @@ interface CollectionModalProps {
   existingCollections: LibraryCollection[];
   editingCollection?: LibraryCollection | null;
   onSave: (collection: LibraryCollection) => void;
+  onUploadArtwork?: (key: string, file: File, kind: 'poster' | 'backdrop') => Promise<boolean>;
 }
 
 const COLLECTION_COLORS = [
@@ -41,45 +42,79 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
   onClose,
   existingCollections,
   editingCollection,
-  onSave
+  onSave,
+  onUploadArtwork
 }) => {
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [color, setColor] = useState(COLLECTION_COLORS[0]);
   const [icon, setIcon] = useState('folder');
   const [parentId, setParentId] = useState<string | null>(null);
+  const [pendingPoster, setPendingPoster] = useState<File | null>(null);
+  const [pendingBackdrop, setPendingBackdrop] = useState<File | null>(null);
+  const posterRef = useRef<HTMLInputElement | null>(null);
+  const backdropRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       if (editingCollection) {
         setName(editingCollection.name);
+        setDescription(editingCollection.description || '');
         setColor(editingCollection.color || COLLECTION_COLORS[0]);
         setIcon(editingCollection.icon || 'folder');
         setParentId(editingCollection.parentId || null);
       } else {
         setName('');
+        setDescription('');
         setColor(COLLECTION_COLORS[0]);
         setIcon('film');
         setParentId(null);
       }
+      setPendingPoster(null);
+      setPendingBackdrop(null);
     }
   }, [isOpen, editingCollection]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
+    const id = editingCollection?.id || generateId();
+    let hasPoster = editingCollection?.hasPoster;
+    let hasBackdrop = editingCollection?.hasBackdrop;
+    let posterUpdatedAt = editingCollection?.posterUpdatedAt;
+    let backdropUpdatedAt = editingCollection?.backdropUpdatedAt;
+
+    if (onUploadArtwork && pendingPoster) {
+      if (await onUploadArtwork(`collection:${id}`, pendingPoster, 'poster')) {
+        hasPoster = true;
+        posterUpdatedAt = Date.now();
+      }
+    }
+    if (onUploadArtwork && pendingBackdrop) {
+      if (await onUploadArtwork(`backdrop:collection:${id}`, pendingBackdrop, 'backdrop')) {
+        hasBackdrop = true;
+        backdropUpdatedAt = Date.now();
+      }
+    }
+
     onSave({
-      id: editingCollection?.id || generateId(),
+      id,
       name: trimmed,
+      description: description.trim() || undefined,
       color,
       icon,
       parentId: parentId || null,
+      itemOrder: editingCollection?.itemOrder,
+      hasPoster,
+      hasBackdrop,
+      posterUpdatedAt,
+      backdropUpdatedAt,
       dateCreated: editingCollection?.dateCreated || Date.now()
     });
     onClose();
   };
 
-  // Prevent selecting self as parent
   const validParents = existingCollections.filter((c) => c.id !== editingCollection?.id);
 
   return (
@@ -87,7 +122,7 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title={editingCollection ? 'Edit Collection' : 'Create Collection'}
-      subtitle="Organize your videos into custom groups or nested collections"
+      subtitle="Organize movies & TV shows into curated groups or nested collections"
       icon={<FolderPlus className="w-5 h-5 text-blue-400" />}
       maxWidth="max-w-md"
     >
@@ -99,8 +134,19 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             autoFocus
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Movies, Tutorials, Documentaries..."
+            placeholder="e.g. Sci-Fi Favorites, Documentaries, Classics..."
             className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 focus:border-blue-500 text-white placeholder-gray-500 outline-none"
+          />
+        </div>
+
+        <div>
+          <label className="block text-gray-300 font-semibold mb-1.5">Description (Optional)</label>
+          <textarea
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Short description for this collection..."
+            className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 focus:border-blue-500 text-white placeholder-gray-500 outline-none resize-none"
           />
         </div>
 
@@ -119,6 +165,41 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
             ))}
           </select>
         </div>
+
+        {onUploadArtwork && (
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              ref={posterRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => setPendingPoster(e.target.files?.[0] || null)}
+            />
+            <input
+              ref={backdropRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => setPendingBackdrop(e.target.files?.[0] || null)}
+            />
+            <button
+              type="button"
+              onClick={() => posterRef.current?.click()}
+              className="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center justify-center gap-1.5 truncate"
+            >
+              <ImagePlus className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <span className="truncate">{pendingPoster ? pendingPoster.name : 'Custom Poster'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => backdropRef.current?.click()}
+              className="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center justify-center gap-1.5 truncate"
+            >
+              <ImagePlus className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">{pendingBackdrop ? pendingBackdrop.name : 'Custom Backdrop'}</span>
+            </button>
+          </div>
+        )}
 
         <div>
           <label className="block text-gray-300 font-semibold mb-1.5">Color Accent</label>
@@ -179,3 +260,4 @@ export const CollectionModal: React.FC<CollectionModalProps> = ({
     </Modal>
   );
 };
+

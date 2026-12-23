@@ -3,7 +3,8 @@ import {
   LibraryCollection,
   LibraryPreferences,
   LibraryExportBundle,
-  DuplicateMatch
+  DuplicateMatch,
+  ThumbnailQuality
 } from '../types/library';
 import { LibraryFolder } from '../browser/types';
 import { isMkvContainer } from './mkvSubtitleParser';
@@ -12,9 +13,16 @@ import { getFileExtension, isVideoFile } from './fileHelpers';
 
 const METADATA_TIMEOUT_MS = 6000;
 const THUMB_TIMEOUT_MS = 6000;
-const THUMB_MAX_WIDTH = 480;
-const THUMB_MAX_HEIGHT = 270;
 const FINGERPRINT_SLICE_BYTES = 64 * 1024; // 64 KB head + 64 KB tail
+
+const THUMB_QUALITY_PRESETS: Record<
+  ThumbnailQuality,
+  { maxW: number; maxH: number; jpegQuality: number }
+> = {
+  low: { maxW: 320, maxH: 180, jpegQuality: 0.68 },
+  medium: { maxW: 480, maxH: 270, jpegQuality: 0.8 },
+  high: { maxW: 640, maxH: 360, jpegQuality: 0.88 }
+};
 
 /**
  * Formats resolution width x height cleanly (e.g. "1920×1080")
@@ -252,8 +260,10 @@ function estimateCanvasBrightness(ctx: CanvasRenderingContext2D, w: number, h: n
 export async function generateVideoThumbnail(
   source: File | string,
   durationHint?: number,
-  seedOffset = 0
+  seedOffset = 0,
+  quality: ThumbnailQuality = 'medium'
 ): Promise<{ dataUrl: string; width?: number; height?: number; duration?: number } | null> {
+  const preset = THUMB_QUALITY_PRESETS[quality] || THUMB_QUALITY_PRESETS.medium;
   let tempUrl: string | null = null;
   const videoUrl =
     typeof source === 'string' ? source : (tempUrl = URL.createObjectURL(source));
@@ -321,7 +331,7 @@ export async function generateVideoThumbnail(
     ];
 
     const canvas = document.createElement('canvas');
-    const scale = Math.min(1, THUMB_MAX_WIDTH / video.videoWidth, THUMB_MAX_HEIGHT / video.videoHeight);
+    const scale = Math.min(1, preset.maxW / video.videoWidth, preset.maxH / video.videoHeight);
     const drawW = Math.max(1, Math.round(video.videoWidth * scale));
     const drawH = Math.max(1, Math.round(video.videoHeight * scale));
     canvas.width = drawW;
@@ -370,7 +380,7 @@ export async function generateVideoThumbnail(
       try {
         ctx.drawImage(video, 0, 0, drawW, drawH);
         const brightness = estimateCanvasBrightness(ctx, drawW, drawH);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        const dataUrl = canvas.toDataURL('image/jpeg', preset.jpegQuality);
         if (brightness > bestBrightness) {
           bestBrightness = brightness;
           bestDataUrl = dataUrl;
@@ -533,9 +543,12 @@ export async function scanDirectoryHandle(
 }
 
 /**
- * Reads an image File uploaded by the user and resizes it cleanly into a poster JPEG data URL.
+ * Reads an image File uploaded by the user and resizes it cleanly into a poster or backdrop JPEG data URL.
  */
-export async function resizePosterImageFile(file: File): Promise<string> {
+export async function resizeArtworkImageFile(
+  file: File,
+  kind: 'poster' | 'backdrop' = 'poster'
+): Promise<string> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -545,8 +558,8 @@ export async function resizePosterImageFile(file: File): Promise<string> {
       el.src = objectUrl;
     });
 
-    const maxW = 600;
-    const maxH = 900;
+    const maxW = kind === 'backdrop' ? 1280 : 600;
+    const maxH = kind === 'backdrop' ? 720 : 900;
     const scale = Math.min(1, maxW / img.width, maxH / img.height);
     const w = Math.max(1, Math.round(img.width * scale));
     const h = Math.max(1, Math.round(img.height * scale));
@@ -556,13 +569,17 @@ export async function resizePosterImageFile(file: File): Promise<string> {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
     ctx.drawImage(img, 0, 0, w, h);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+    const dataUrl = canvas.toDataURL('image/jpeg', kind === 'backdrop' ? 0.82 : 0.84);
     canvas.width = 0;
     canvas.height = 0;
     return dataUrl;
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+export async function resizePosterImageFile(file: File): Promise<string> {
+  return resizeArtworkImageFile(file, 'poster');
 }
 
 /**
@@ -573,15 +590,21 @@ export function buildLibraryExportBundle(
   collections: LibraryCollection[],
   folders: LibraryFolder[],
   preferences: LibraryPreferences,
-  thumbnails?: Record<string, string>
+  thumbnails?: Record<string, string>,
+  extras?: {
+    tvShows?: LibraryExportBundle['tvShows'];
+    playlists?: LibraryExportBundle['playlists'];
+  }
 ): LibraryExportBundle {
   return {
-    version: 1,
+    version: 2,
     exportedAt: Date.now(),
     app: 'Cine Media Player',
     includesThumbnails: Boolean(thumbnails && Object.keys(thumbnails).length > 0),
     videos: videos.map(({ fileHandle: _handle, ...rest }) => rest),
+    tvShows: extras?.tvShows || [],
     collections,
+    playlists: extras?.playlists || [],
     folders: folders.map(({ handle: _handle, ...rest }) => ({
       id: rest.id,
       name: rest.name,
@@ -597,7 +620,7 @@ export function buildLibraryExportBundle(
 }
 
 /**
- * Parses and validates an imported library JSON backup file.
+ * Parses and validates an imported library JSON backup file (supports v1 and v2 backups).
  */
 export function parseLibraryImportJson(text: string): LibraryExportBundle {
   const parsed = JSON.parse(text);
@@ -608,14 +631,17 @@ export function parseLibraryImportJson(text: string): LibraryExportBundle {
     throw new Error('Backup file is missing a videos list');
   }
   return {
-    version: 1,
+    version: 2,
     exportedAt: Number(parsed.exportedAt) || Date.now(),
     app: 'Cine Media Player',
     includesThumbnails: Boolean(parsed.includesThumbnails && parsed.thumbnails),
     videos: parsed.videos,
+    tvShows: Array.isArray(parsed.tvShows) ? parsed.tvShows : [],
     collections: Array.isArray(parsed.collections) ? parsed.collections : [],
+    playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
     folders: Array.isArray(parsed.folders) ? parsed.folders : [],
     preferences: parsed.preferences,
     thumbnails: parsed.thumbnails && typeof parsed.thumbnails === 'object' ? parsed.thumbnails : undefined
   };
 }
+

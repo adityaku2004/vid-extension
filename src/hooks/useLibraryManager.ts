@@ -2,13 +2,15 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   LibraryVideoRecord,
   LibraryCollection,
+  TVShowRecord,
+  CustomPlaylist,
   LibraryPreferences,
   LibraryScanProgress,
   DuplicateMatch,
   StorageEstimateInfo,
   LibraryExportBundle
 } from '../types/library';
-import { LibraryFolder } from '../browser/types';
+import { LibraryFolder, WatchHistoryItem } from '../browser/types';
 import { browserAPI } from '../browser/browserAPI';
 import {
   computeFileFingerprint,
@@ -16,11 +18,12 @@ import {
   generateVideoThumbnail,
   detectDuplicateVideo,
   scanDirectoryHandle,
-  resizePosterImageFile,
+  resizeArtworkImageFile,
   buildLibraryExportBundle,
   parseLibraryImportJson,
   ScannedFileEntry
 } from '../utils/libraryMetadata';
+import { parseMediaFilename, normalizeShowKey } from '../utils/mediaParser';
 import { cleanTitleFromFilename, generateId, getFileExtension, isVideoFile } from '../utils/fileHelpers';
 
 const PREFS_KEY = 'cine_library_preferences';
@@ -30,7 +33,20 @@ export const DEFAULT_LIBRARY_PREFERENCES: LibraryPreferences = {
   sortBy: 'dateAdded',
   sortDirection: 'desc',
   theme: 'dark',
-  pageSize: 48
+  pageSize: 48,
+  sidebarCollapsed: false,
+  recentSearches: [],
+  autoScanOnOpen: false,
+  missingFileDetection: true,
+  autoGeneratePosters: true,
+  preferOnlineArtwork: false,
+  thumbnailQuality: 'medium',
+  maxCacheMb: 100,
+  onlineMetadataEnabled: false,
+  metadataProvider: 'none',
+  autoMarkWatchedThreshold: 90,
+  episodeAutoplayNext: true,
+  removeCompletedFromContinue: true
 };
 
 export interface AddMediaResult {
@@ -52,8 +68,11 @@ interface PendingThumbTask {
 
 export function useLibraryManager(onShowToast?: (msg: string) => void) {
   const [videos, setVideos] = useState<LibraryVideoRecord[]>([]);
+  const [tvShows, setTVShows] = useState<TVShowRecord[]>([]);
   const [collections, setCollections] = useState<LibraryCollection[]>([]);
+  const [playlists, setPlaylists] = useState<CustomPlaylist[]>([]);
   const [folders, setFolders] = useState<LibraryFolder[]>([]);
+  const [watchHistory, setWatchHistory] = useState<WatchHistoryItem[]>([]);
   const [prefs, setPrefs] = useState<LibraryPreferences>(DEFAULT_LIBRARY_PREFERENCES);
   const [loading, setLoading] = useState(true);
   const [storageInfo, setStorageInfo] = useState<StorageEstimateInfo>({
@@ -66,7 +85,7 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
 
   // In-memory File cache for the active session (lets Firefox play local files instantly)
   const sessionFilesRef = useRef<Map<string, File>>(new Map());
-  // In-memory thumbnail cache (lazy-loaded on demand from IndexedDB)
+  // In-memory artwork cache (lazy-loaded on demand from IndexedDB 'thumbnails' store)
   const thumbCacheRef = useRef<Map<string, string | null>>(new Map());
   const thumbListenersRef = useRef<Map<string, Set<(url: string | null) => void>>>(new Map());
 
@@ -77,31 +96,49 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
   const duplicateResolverRef = useRef<((decision: DuplicateDecision) => void) | null>(null);
   const videosRef = useRef<LibraryVideoRecord[]>([]);
   videosRef.current = videos;
+  const tvShowsRef = useRef<TVShowRecord[]>([]);
+  tvShowsRef.current = tvShows;
+  const playlistsRef = useRef<CustomPlaylist[]>([]);
+  playlistsRef.current = playlists;
+  const prefsRef = useRef<LibraryPreferences>(prefs);
+  prefsRef.current = prefs;
 
   // Initial load from IndexedDB & extension storage
   useEffect(() => {
     let active = true;
     const init = async () => {
       try {
-        const [loadedVideos, loadedCols, loadedFolders, savedPrefs, history, est] =
-          await Promise.all([
-            browserAPI.indexedDB.getAllLibraryVideos(),
-            browserAPI.indexedDB.getCollections(),
-            browserAPI.indexedDB.getFolders(),
-            browserAPI.storage.get<Partial<LibraryPreferences>>(PREFS_KEY, {}),
-            browserAPI.indexedDB.getHistory(),
-            browserAPI.indexedDB.getStorageInfo()
-          ]);
+        const [
+          loadedVideos,
+          loadedShows,
+          loadedCols,
+          loadedPlaylists,
+          loadedFolders,
+          savedPrefs,
+          history,
+          est
+        ] = await Promise.all([
+          browserAPI.indexedDB.getAllLibraryVideos(),
+          browserAPI.indexedDB.getTVShows(),
+          browserAPI.indexedDB.getCollections(),
+          browserAPI.indexedDB.getPlaylists(),
+          browserAPI.indexedDB.getFolders(),
+          browserAPI.storage.get<Partial<LibraryPreferences>>(PREFS_KEY, {}),
+          browserAPI.indexedDB.getHistory(),
+          browserAPI.indexedDB.getStorageInfo()
+        ]);
 
         if (!active) return;
 
         // Reconcile playback progress/favorites from existing watch history store
         const historyMap = new Map(history.map((h) => [h.id, h]));
-        const syncedVideos = loadedVideos.map((v) => {
+        const syncedVideos: LibraryVideoRecord[] = loadedVideos.map((v) => {
           const h = historyMap.get(v.id);
-          if (!h) return v;
+          const mediaType = v.mediaType || 'movie';
+          if (!h) return { ...v, mediaType };
           return {
             ...v,
+            mediaType,
             playbackPosition: Math.max(v.playbackPosition || 0, h.position || 0),
             completed: v.completed || h.completed,
             isFavorite: v.isFavorite || Boolean(h.isFavorite),
@@ -110,8 +147,11 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
         });
 
         setVideos(syncedVideos);
+        setTVShows(loadedShows);
         setCollections(loadedCols);
+        setPlaylists(loadedPlaylists);
         setFolders(loadedFolders);
+        setWatchHistory(history);
         setPrefs({ ...DEFAULT_LIBRARY_PREFERENCES, ...savedPrefs });
         setStorageInfo(est);
       } catch (e) {
@@ -197,7 +237,8 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
         const thumb = await generateVideoThumbnail(
           task.source,
           task.durationHint ?? current.duration,
-          task.seedOffset ?? 0
+          task.seedOffset ?? 0,
+          prefsRef.current.thumbnailQuality
         );
 
         if (thumb?.dataUrl) {
@@ -271,6 +312,59 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
     duplicateResolverRef.current = null;
     resolver?.(decision);
   }, []);
+
+  // Generic artwork storage (video poster, video backdrop, show poster/backdrop, collection poster/backdrop)
+  const saveArtwork = useCallback(
+    async (key: string, dataUrl: string): Promise<boolean> => {
+      const res = await browserAPI.indexedDB.saveThumbnail(key, dataUrl);
+      if (!res.ok) {
+        if (res.quotaExceeded) {
+          setStorageError('Storage quota exceeded. Clear artwork cache first.');
+        }
+        return false;
+      }
+      notifyThumbListeners(key, dataUrl);
+      await refreshStorageInfo();
+      return true;
+    },
+    [notifyThumbListeners, refreshStorageInfo]
+  );
+
+  const uploadArtwork = useCallback(
+    async (key: string, imageFile: File, kind: 'poster' | 'backdrop' = 'poster'): Promise<boolean> => {
+      try {
+        const dataUrl = await resizeArtworkImageFile(imageFile, kind);
+        return await saveArtwork(key, dataUrl);
+      } catch {
+        onShowToast?.('Invalid image file');
+        return false;
+      }
+    },
+    [onShowToast, saveArtwork]
+  );
+
+  // Ensure a TVShowRecord exists for a given show title (creates one if missing)
+  const ensureShowForEpisode = useCallback(
+    async (showTitle: string, releaseYear?: number): Promise<TVShowRecord> => {
+      const normalized = normalizeShowKey(showTitle);
+      const existing = tvShowsRef.current.find(
+        (s) => normalizeShowKey(s.title) === normalized || s.id === `show-${normalized}`
+      );
+      if (existing) return existing;
+
+      const newShow: TVShowRecord = {
+        id: `show-${normalized}`,
+        title: showTitle.trim(),
+        releaseYear,
+        dateAdded: Date.now()
+      };
+      await browserAPI.indexedDB.saveTVShow(newShow);
+      tvShowsRef.current = [newShow, ...tvShowsRef.current];
+      setTVShows((prev) => [newShow, ...prev.filter((s) => s.id !== newShow.id)]);
+      return newShow;
+    },
+    []
+  );
 
   // Resolve a playable File from session cache or stored FileSystemFileHandle
   const resolvePlayableFile = useCallback(
@@ -383,14 +477,28 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
           filename: file.name
         });
 
+        const parsed = parseMediaFilename(file.name, folderPath);
+        let showId: string | undefined;
+        if (parsed.mediaType === 'episode' && parsed.showTitle) {
+          const show = await ensureShowForEpisode(parsed.showTitle, parsed.releaseYear);
+          showId = show.id;
+        }
+
         const id = generateId();
         const record: LibraryVideoRecord = {
           id,
-          title: cleanTitleFromFilename(file.name),
+          title: parsed.title || cleanTitleFromFilename(file.name),
           originalFilename: file.name,
           fileExtension: getFileExtension(file.name),
           sourceType: 'local',
           mimeType: meta.mimeType || file.type || undefined,
+          mediaType: parsed.mediaType,
+          showId,
+          showTitle: parsed.showTitle,
+          seasonNumber: parsed.seasonNumber,
+          episodeNumber: parsed.episodeNumber,
+          episodeTitle: parsed.episodeTitle,
+          releaseYear: parsed.releaseYear,
           folderId,
           folderPath,
           collectionIds: [],
@@ -430,8 +538,12 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
         added.push(record);
         workingExisting.push(record);
 
-        // Queue representative thumbnail extraction (unless known unsupported codec)
-        if (!record.hasUnsupportedVideoCodec && !record.isAudioOnly) {
+        // Queue representative thumbnail extraction (unless disabled or known unsupported codec)
+        if (
+          prefsRef.current.autoGeneratePosters &&
+          !record.hasUnsupportedVideoCodec &&
+          !record.isAudioOnly
+        ) {
           enqueueThumbnail({ videoId: id, source: file, durationHint: record.duration });
         }
       }
@@ -451,7 +563,7 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
 
       return { added, skippedDuplicates, quotaExceeded };
     },
-    [askDuplicateDecision, enqueueThumbnail, onShowToast]
+    [askDuplicateDecision, enqueueThumbnail, ensureShowForEpisode, onShowToast]
   );
 
   // Add an online video source (stores URL + metadata only, never downloads)
@@ -488,16 +600,29 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
       }
 
       const meta = await extractVideoMetadata(cleanUrl, { filename: inferredFilename });
+      const parsed = parseMediaFilename(payload.title.trim() || inferredFilename);
+      let showId: string | undefined;
+      if (parsed.mediaType === 'episode' && parsed.showTitle) {
+        const show = await ensureShowForEpisode(parsed.showTitle, parsed.releaseYear);
+        showId = show.id;
+      }
       const id = generateId();
       const record: LibraryVideoRecord = {
         id,
-        title: payload.title.trim() || cleanTitleFromFilename(inferredFilename),
+        title: payload.title.trim() || parsed.title || cleanTitleFromFilename(inferredFilename),
         originalFilename: inferredFilename,
         fileExtension: ext,
         description: payload.description?.trim() || undefined,
         sourceType: 'online',
         sourceUrl: cleanUrl,
         mimeType: meta.mimeType,
+        mediaType: parsed.mediaType,
+        showId,
+        showTitle: parsed.showTitle,
+        seasonNumber: parsed.seasonNumber,
+        episodeNumber: parsed.episodeNumber,
+        episodeTitle: parsed.episodeTitle,
+        releaseYear: parsed.releaseYear,
         category: payload.category?.trim() || undefined,
         virtualFolder: payload.virtualFolder?.trim() || undefined,
         collectionIds: payload.collectionId ? [payload.collectionId] : [],
@@ -524,11 +649,13 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
       }
 
       setVideos((prev) => [record, ...prev]);
-      enqueueThumbnail({ videoId: id, source: cleanUrl, durationHint: record.duration });
+      if (prefsRef.current.autoGeneratePosters) {
+        enqueueThumbnail({ videoId: id, source: cleanUrl, durationHint: record.duration });
+      }
       onShowToast?.(`Saved "${record.title}" to Library`);
       return record;
     },
-    [askDuplicateDecision, enqueueThumbnail, onShowToast]
+    [askDuplicateDecision, enqueueThumbnail, ensureShowForEpisode, onShowToast]
   );
 
   // Add currently playing video directly to library
@@ -842,12 +969,14 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
     async (id: string, position: number, duration: number, incrementPlayCount = false) => {
       const existing = videosRef.current.find((v) => v.id === id);
       if (!existing) return;
-      const completed = duration > 0 && position / duration >= 0.95;
+      const threshold = Math.max(0.5, Math.min(0.99, (prefsRef.current.autoMarkWatchedThreshold || 90) / 100));
+      const completed = duration > 0 && position / duration >= threshold;
       const updated: LibraryVideoRecord = {
         ...existing,
         duration: duration > 0 ? duration : existing.duration,
         playbackPosition: Math.max(0, position),
         completed: existing.completed || completed,
+        hiddenFromContinue: completed && prefsRef.current.removeCompletedFromContinue ? true : false,
         lastPlayed: Date.now(),
         playCount: incrementPlayCount ? (existing.playCount || 0) + 1 : existing.playCount || 0
       };
@@ -920,30 +1049,36 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
 
   const uploadCustomPoster = useCallback(
     async (id: string, imageFile: File) => {
-      try {
-        const dataUrl = await resizePosterImageFile(imageFile);
-        const res = await browserAPI.indexedDB.saveThumbnail(id, dataUrl);
-        if (!res.ok) {
-          if (res.quotaExceeded) {
-            setStorageError('Storage quota exceeded. Clear thumbnail cache first.');
-          }
-          onShowToast?.('Failed to save custom poster');
-          return;
-        }
-        notifyThumbListeners(id, dataUrl);
-        await updateVideo(id, {
-          hasThumbnail: true,
-          customPoster: true,
-          thumbnailFailed: false,
-          thumbnailUpdatedAt: Date.now()
-        });
-        await refreshStorageInfo();
-        onShowToast?.('Custom poster updated');
-      } catch {
-        onShowToast?.('Invalid poster image file');
+      const ok = await uploadArtwork(id, imageFile, 'poster');
+      if (!ok) {
+        onShowToast?.('Failed to save custom poster');
+        return;
       }
+      await updateVideo(id, {
+        hasThumbnail: true,
+        customPoster: true,
+        thumbnailFailed: false,
+        thumbnailUpdatedAt: Date.now()
+      });
+      onShowToast?.('Custom poster updated');
     },
-    [notifyThumbListeners, onShowToast, refreshStorageInfo, updateVideo]
+    [onShowToast, updateVideo, uploadArtwork]
+  );
+
+  const uploadCustomBackdrop = useCallback(
+    async (id: string, imageFile: File) => {
+      const ok = await uploadArtwork(`backdrop:${id}`, imageFile, 'backdrop');
+      if (!ok) {
+        onShowToast?.('Failed to save backdrop image');
+        return;
+      }
+      await updateVideo(id, {
+        hasBackdrop: true,
+        backdropUpdatedAt: Date.now()
+      });
+      onShowToast?.('Backdrop artwork updated');
+    },
+    [onShowToast, updateVideo, uploadArtwork]
   );
 
   // Remove videos from library (never deletes original files on disk)
@@ -1040,6 +1175,186 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
     [onShowToast]
   );
 
+  // TV Shows CRUD & navigation
+  const updateTVShow = useCallback(async (showId: string, patch: Partial<TVShowRecord>) => {
+    const existing = tvShowsRef.current.find((s) => s.id === showId);
+    if (!existing) return;
+    const updated: TVShowRecord = { ...existing, ...patch };
+    await browserAPI.indexedDB.saveTVShow(updated);
+    setTVShows((prev) => prev.map((s) => (s.id === showId ? updated : s)));
+  }, []);
+
+  const deleteTVShow = useCallback(
+    async (showId: string) => {
+      await browserAPI.indexedDB.deleteTVShow(showId);
+      thumbCacheRef.current.delete(`show:${showId}`);
+      thumbCacheRef.current.delete(`backdrop:show:${showId}`);
+      setTVShows((prev) => prev.filter((s) => s.id !== showId));
+      // Detach episodes cleanly back to movies without deleting files or records
+      const affected = videosRef.current
+        .filter((v) => v.showId === showId)
+        .map((v) => ({ ...v, showId: undefined }));
+      if (affected.length > 0) {
+        await browserAPI.indexedDB.saveLibraryVideosBatch(affected);
+        setVideos((prev) =>
+          prev.map((v) => (v.showId === showId ? { ...v, showId: undefined } : v))
+        );
+      }
+      onShowToast?.('TV show removed (video files untouched)');
+    },
+    [onShowToast]
+  );
+
+  const getAdjacentEpisode = useCallback(
+    (videoId: string, direction: 'next' | 'prev'): LibraryVideoRecord | null => {
+      const current = videosRef.current.find((v) => v.id === videoId);
+      if (!current || current.mediaType !== 'episode' || !current.showId) return null;
+      const episodes = videosRef.current
+        .filter((v) => v.showId === current.showId && v.mediaType === 'episode')
+        .sort((a, b) => {
+          const sDiff = (a.seasonNumber || 0) - (b.seasonNumber || 0);
+          if (sDiff !== 0) return sDiff;
+          return (a.episodeNumber || 0) - (b.episodeNumber || 0);
+        });
+      const idx = episodes.findIndex((e) => e.id === videoId);
+      if (idx === -1) return null;
+      const nextIdx = direction === 'next' ? idx + 1 : idx - 1;
+      return nextIdx >= 0 && nextIdx < episodes.length ? episodes[nextIdx] : null;
+    },
+    []
+  );
+
+  // Featured toggle for Hero banner
+  const toggleFeatured = useCallback(
+    async (id: string, kind: 'video' | 'show') => {
+      if (kind === 'show') {
+        const show = tvShowsRef.current.find((s) => s.id === id);
+        if (!show) return;
+        const next = !show.isFeatured;
+        await updateTVShow(id, { isFeatured: next });
+        onShowToast?.(next ? 'Pinned to Featured Banner' : 'Unpinned from Featured Banner');
+      } else {
+        const vid = videosRef.current.find((v) => v.id === id);
+        if (!vid) return;
+        const next = !vid.isFeatured;
+        await updateVideo(id, { isFeatured: next });
+        onShowToast?.(next ? 'Pinned to Featured Banner' : 'Unpinned from Featured Banner');
+      }
+    },
+    [onShowToast, updateTVShow, updateVideo]
+  );
+
+  // Custom Playlists CRUD
+  const savePlaylist = useCallback(
+    async (playlist: CustomPlaylist) => {
+      const updated = { ...playlist, dateUpdated: Date.now() };
+      await browserAPI.indexedDB.savePlaylist(updated);
+      setPlaylists((prev) => {
+        const exists = prev.some((p) => p.id === updated.id);
+        return exists ? prev.map((p) => (p.id === updated.id ? updated : p)) : [updated, ...prev];
+      });
+      onShowToast?.(`Saved playlist "${updated.name}"`);
+    },
+    [onShowToast]
+  );
+
+  const deletePlaylist = useCallback(
+    async (playlistId: string) => {
+      await browserAPI.indexedDB.deletePlaylist(playlistId);
+      setPlaylists((prev) => prev.filter((p) => p.id !== playlistId));
+      onShowToast?.('Playlist deleted');
+    },
+    [onShowToast]
+  );
+
+  const addItemsToPlaylist = useCallback(
+    async (playlistId: string, videoIds: string[]) => {
+      const pl = playlistsRef.current.find((p) => p.id === playlistId);
+      if (!pl || videoIds.length === 0) return;
+      const existingSet = new Set(pl.itemIds);
+      const merged = [...pl.itemIds, ...videoIds.filter((id) => !existingSet.has(id))];
+      await savePlaylist({ ...pl, itemIds: merged });
+    },
+    [savePlaylist]
+  );
+
+  const removeItemFromPlaylist = useCallback(
+    async (playlistId: string, videoId: string) => {
+      const pl = playlistsRef.current.find((p) => p.id === playlistId);
+      if (!pl) return;
+      const updated: CustomPlaylist = {
+        ...pl,
+        itemIds: pl.itemIds.filter((id) => id !== videoId),
+        dateUpdated: Date.now()
+      };
+      await browserAPI.indexedDB.savePlaylist(updated);
+      setPlaylists((prev) => prev.map((p) => (p.id === playlistId ? updated : p)));
+    },
+    []
+  );
+
+  const reorderPlaylistItems = useCallback(
+    async (playlistId: string, fromIndex: number, toIndex: number) => {
+      const pl = playlistsRef.current.find((p) => p.id === playlistId);
+      if (!pl || fromIndex === toIndex) return;
+      const next = [...pl.itemIds];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return;
+      next.splice(toIndex, 0, moved);
+      const updated: CustomPlaylist = { ...pl, itemIds: next, dateUpdated: Date.now() };
+      await browserAPI.indexedDB.savePlaylist(updated);
+      setPlaylists((prev) => prev.map((p) => (p.id === playlistId ? updated : p)));
+    },
+    []
+  );
+
+  // Watch history helpers
+  const refreshHistory = useCallback(async () => {
+    const hist = await browserAPI.indexedDB.getHistory();
+    setWatchHistory(hist);
+  }, []);
+
+  const removeFromContinueWatching = useCallback(
+    async (id: string) => {
+      await updateVideo(id, { hiddenFromContinue: true });
+      onShowToast?.('Removed from Continue Watching');
+    },
+    [onShowToast, updateVideo]
+  );
+
+  const clearWatchHistory = useCallback(async () => {
+    await browserAPI.indexedDB.clearHistory();
+    setWatchHistory([]);
+    const touched = videosRef.current.map((v) => ({
+      ...v,
+      lastPlayed: undefined,
+      playbackPosition: 0,
+      completed: false,
+      hiddenFromContinue: false
+    }));
+    if (touched.length > 0) {
+      await browserAPI.indexedDB.saveLibraryVideosBatch(touched);
+      setVideos(touched);
+    }
+    onShowToast?.('Watch history cleared');
+  }, [onShowToast]);
+
+  // Recent searches helpers
+  const addRecentSearch = useCallback(
+    (query: string) => {
+      const trimmed = query.trim();
+      if (trimmed.length < 2) return;
+      const current = prefsRef.current.recentSearches || [];
+      const next = [trimmed, ...current.filter((q) => q.toLowerCase() !== trimmed.toLowerCase())].slice(0, 8);
+      updatePrefs({ recentSearches: next });
+    },
+    [updatePrefs]
+  );
+
+  const clearRecentSearches = useCallback(() => {
+    updatePrefs({ recentSearches: [] });
+  }, [updatePrefs]);
+
   // Clear thumbnail cache without removing library entries
   const clearThumbnailCache = useCallback(async () => {
     await browserAPI.indexedDB.clearThumbnails();
@@ -1058,11 +1373,18 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
     onShowToast?.('Thumbnail cache cleared (library entries preserved)');
   }, [onShowToast, refreshStorageInfo]);
 
-  // Export library backup JSON
+  // Export library backup JSON (v2 includes TV shows and custom playlists)
   const exportLibrary = useCallback(
     async (includeThumbnails: boolean) => {
       const thumbs = includeThumbnails ? await browserAPI.indexedDB.getAllThumbnails() : undefined;
-      const bundle = buildLibraryExportBundle(videosRef.current, collections, folders, prefs, thumbs);
+      const bundle = buildLibraryExportBundle(
+        videosRef.current,
+        collections,
+        folders,
+        prefs,
+        thumbs,
+        { tvShows: tvShowsRef.current, playlists: playlistsRef.current }
+      );
       const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1073,7 +1395,9 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       onShowToast?.(
-        `Exported ${videosRef.current.length} videos${includeThumbnails ? ' with posters' : ''}`
+        `Exported ${videosRef.current.length} videos, ${tvShowsRef.current.length} shows, ${playlistsRef.current.length} playlists${
+          includeThumbnails ? ' with artwork' : ''
+        }`
       );
     },
     [collections, folders, onShowToast, prefs]
@@ -1113,6 +1437,36 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
         setFolders((prev) => [...prev, ...newFolders]);
       }
 
+      // Merge TV shows
+      if (Array.isArray(bundle.tvShows) && bundle.tvShows.length > 0) {
+        const existingShowIds = new Set(tvShowsRef.current.map((s) => s.id));
+        const newShows: TVShowRecord[] = [];
+        for (const show of bundle.tvShows) {
+          if (!existingShowIds.has(show.id)) {
+            await browserAPI.indexedDB.saveTVShow(show);
+            newShows.push(show);
+          }
+        }
+        if (newShows.length > 0) {
+          setTVShows((prev) => [...prev, ...newShows]);
+        }
+      }
+
+      // Merge custom playlists
+      if (Array.isArray(bundle.playlists) && bundle.playlists.length > 0) {
+        const existingPlIds = new Set(playlistsRef.current.map((p) => p.id));
+        const newPls: CustomPlaylist[] = [];
+        for (const pl of bundle.playlists) {
+          if (!existingPlIds.has(pl.id)) {
+            await browserAPI.indexedDB.savePlaylist(pl);
+            newPls.push(pl);
+          }
+        }
+        if (newPls.length > 0) {
+          setPlaylists((prev) => [...prev, ...newPls]);
+        }
+      }
+
       // Restore videos skipping duplicates
       const workingExisting = [...videosRef.current];
       const addedVideos: LibraryVideoRecord[] = [];
@@ -1136,6 +1490,7 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
         }
         const restored: LibraryVideoRecord = {
           ...raw,
+          mediaType: raw.mediaType || 'movie',
           collectionIds: Array.isArray(raw.collectionIds) ? raw.collectionIds : [],
           isMissing: raw.sourceType === 'local' ? true : false
         };
@@ -1147,6 +1502,16 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
           await browserAPI.indexedDB.saveThumbnail(raw.id, importedThumb);
           notifyThumbListeners(raw.id, importedThumb);
           restored.hasThumbnail = true;
+        }
+      }
+
+      // Restore non-video artwork entries (backdrops, show posters, collection artwork)
+      if (bundle.thumbnails) {
+        for (const [key, dataUrl] of Object.entries(bundle.thumbnails)) {
+          if (key.includes(':')) {
+            await browserAPI.indexedDB.saveThumbnail(key, dataUrl);
+            notifyThumbListeners(key, dataUrl);
+          }
         }
       }
 
@@ -1174,8 +1539,11 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
 
   return {
     videos,
+    tvShows,
     collections,
+    playlists,
     folders,
+    watchHistory,
     prefs,
     loading,
     storageInfo,
@@ -1187,6 +1555,8 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
     updatePrefs,
     loadThumbnail,
     subscribeThumbnail,
+    saveArtwork,
+    uploadArtwork,
     resolvePlayableFile,
     addLocalFiles,
     addOnlineVideo,
@@ -1202,13 +1572,30 @@ export function useLibraryManager(onShowToast?: (msg: string) => void) {
     relinkVideoFile,
     regenerateThumbnail,
     uploadCustomPoster,
+    uploadCustomBackdrop,
     removeVideos,
     bulkUpdateVideos,
     bulkRegenerateThumbnails,
     saveCollection,
     deleteCollection,
+    ensureShowForEpisode,
+    updateTVShow,
+    deleteTVShow,
+    getAdjacentEpisode,
+    toggleFeatured,
+    savePlaylist,
+    deletePlaylist,
+    addItemsToPlaylist,
+    removeItemFromPlaylist,
+    reorderPlaylistItems,
+    refreshHistory,
+    removeFromContinueWatching,
+    clearWatchHistory,
+    addRecentSearch,
+    clearRecentSearches,
     clearThumbnailCache,
     exportLibrary,
     importLibrary
   };
 }
+
