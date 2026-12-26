@@ -12,7 +12,9 @@ import { parseSRT } from './utils/srtParser';
 import { parseVTT } from './utils/vttParser';
 import { parseASS } from './utils/assParser';
 import { extractMkvSubtitles, isMkvContainer } from './utils/mkvSubtitleParser';
-import { inspectAndDiagnoseMkv } from './utils/mkvDiagnostics';
+import { inspectMediaFile } from './utils/codecInspector';
+import { evaluateBrowserCompatibility, buildProcessingDecision } from './utils/codecCompatibility';
+import { lookupCachedConversion, DEFAULT_COMPANION_URL } from './utils/conversionEngine';
 import { cleanTitleFromFilename, generateId, isVideoFile, isSubtitleFile } from './utils/fileHelpers';
 import { formatTime } from './utils/formatTime';
 import { browserAPI } from './browser/browserAPI';
@@ -49,7 +51,12 @@ const DEFAULT_PLAYER_SETTINGS: PlayerSettings = {
   timelinePreviewSize: 'medium',
   timelinePreviewInterval: 150,
   timelinePreviewShowTimestamp: true,
-  timelinePreviewPosition: 'auto'
+  timelinePreviewPosition: 'auto',
+  conversionQuality: 'balanced',
+  conversionCompanionUrl: DEFAULT_COMPANION_URL,
+  conversionCacheLimitMB: 500,
+  conversionAutoUseCache: true,
+  conversionPreferHardwareAccel: true
 };
 
 const DEFAULT_SUBTITLE_SETTINGS: SubtitleSettings = {
@@ -383,42 +390,98 @@ export default function App() {
           const objectUrl = URL.createObjectURL(file);
           const isMkv = await isMkvContainer(file);
           let embeddedSubs: SubtitleTrack[] = [];
-          let mkvInfo: Awaited<ReturnType<typeof inspectAndDiagnoseMkv>> | null = null;
+          let inspection: Awaited<ReturnType<typeof inspectMediaFile>> | null = null;
+          let compatibility: Awaited<ReturnType<typeof evaluateBrowserCompatibility>> | null = null;
+          let decision: ReturnType<typeof buildProcessingDecision> | null = null;
+
+          try {
+            inspection = await inspectMediaFile(file);
+            compatibility = await evaluateBrowserCompatibility(inspection);
+            decision = buildProcessingDecision(inspection, compatibility, {
+              quality: playerSettings.conversionQuality || 'balanced'
+            });
+          } catch (e) {
+            console.warn('Error inspecting media file codecs:', e);
+          }
 
           if (isMkv) {
             try {
-              mkvInfo = await inspectAndDiagnoseMkv(file, file.name);
               embeddedSubs = await extractMkvSubtitles(file);
               totalEmbeddedSubsFound += embeddedSubs.length;
             } catch (e) {
-              console.warn('Error extracting MKV metadata or embedded subtitles:', e);
+              console.warn('Error extracting MKV embedded subtitles:', e);
             }
           }
 
           const combinedSubs = [...embeddedSubs, ...parsedSubs];
+          const primaryVideo = inspection?.videoStreams[0];
+          const primaryAudio = inspection?.audioStreams[0];
+          const hasUnsupportedVideo = Boolean(
+            compatibility &&
+              (compatibility.video === 'unsupported' ||
+                !inspection?.hasVideoTrack ||
+                decision?.action === 'video-transcode' ||
+                decision?.action === 'full-transcode')
+          );
+
+          // Automatically check Conversion Cache for previously validated converted copy
+          let finalUrl = objectUrl;
+          let usedCache = false;
+          let cacheKey: string | undefined;
+          let usedEncoder: string | undefined;
+          if (
+            hasUnsupportedVideo &&
+            playerSettings.conversionAutoUseCache !== false &&
+            inspection?.fingerprint
+          ) {
+            const cached = await lookupCachedConversion(
+              file,
+              inspection.fingerprint,
+              playerSettings.conversionQuality || 'balanced',
+              decision?.action
+            );
+            if (cached) {
+              finalUrl = cached.url;
+              usedCache = true;
+              cacheKey = cached.record.cacheKey;
+              usedEncoder = cached.record.usedEncoder;
+            }
+          }
 
           newItems.push({
             id: generateId(),
             title: cleanTitleFromFilename(file.name),
-            url: objectUrl,
+            url: finalUrl,
             originalFile: file,
             dateAdded: Date.now(),
             metadata: {
               filename: file.name,
               fileSize: file.size,
-              videoType: isMkv ? 'video/x-matroska (MKV Container)' : (file.type || 'video/mp4'),
-              codec: mkvInfo?.videoCodecName,
-              videoCodecDetails: mkvInfo?.videoCodecName,
-              audioCodec: mkvInfo?.audioCodecName,
-              audioCodecDetails: mkvInfo?.audioCodecName,
-              resolution: mkvInfo?.videoTrack?.pixelWidth
-                ? `${mkvInfo.videoTrack.pixelWidth}×${mkvInfo.videoTrack.pixelHeight}`
+              duration: inspection?.duration,
+              videoType: usedCache
+                ? 'video/mp4'
+                : inspection?.mimeType || (isMkv ? 'video/x-matroska' : file.type || 'video/mp4'),
+              codec: primaryVideo?.codec,
+              videoCodecDetails: primaryVideo
+                ? `${primaryVideo.codec}${primaryVideo.profile ? ` (${primaryVideo.profile})` : ''}`
                 : undefined,
-              hasUnsupportedVideoCodec: mkvInfo ? !mkvInfo.isBrowserCompatibleVideo : false,
-              isAudioOnly: mkvInfo ? mkvInfo.isAudioOnlyPlayable || !mkvInfo.hasVideoTrack : false,
-              issueDescription: mkvInfo?.issueDescription,
-              recommendedFfmpegCommand: mkvInfo?.recommendedFfmpegCommand,
-              losslessRemuxCommand: mkvInfo?.losslessRemuxCommand
+              audioCodec: primaryAudio?.codec,
+              audioCodecDetails: primaryAudio?.codec,
+              resolution: primaryVideo?.resolution,
+              framerate: primaryVideo?.frameRate,
+              hasUnsupportedVideoCodec: usedCache ? false : hasUnsupportedVideo,
+              isAudioOnly: usedCache ? false : Boolean(hasUnsupportedVideo && inspection?.hasAudioTrack),
+              issueDescription: usedCache ? null : decision?.reason || null,
+              recommendedFfmpegCommand: decision?.recommendedCommand,
+              losslessRemuxCommand: decision?.remuxCommand || undefined,
+              inspection: inspection || undefined,
+              compatibility: compatibility || undefined,
+              decision: decision || undefined,
+              convertedFromOriginal: usedCache,
+              originalSourceUrl: usedCache ? objectUrl : undefined,
+              originalFileRef: file,
+              usedConversionEncoder: usedEncoder,
+              conversionCacheKey: cacheKey
             },
             subtitleTracks: combinedSubs,
             selectedSubtitleTrackId: combinedSubs.length > 0 ? combinedSubs[0].id : null
@@ -428,9 +491,11 @@ export default function App() {
         setPlaylist((prev) => [...newItems, ...prev]);
         setCurrentVideo(newItems[0]);
 
-        if (newItems[0]?.metadata?.hasUnsupportedVideoCodec) {
+        if (newItems[0]?.metadata?.convertedFromOriginal) {
+          showToast('Loaded verified browser-compatible copy from Conversion Cache!');
+        } else if (newItems[0]?.metadata?.hasUnsupportedVideoCodec) {
           showToast(
-            `MKV Loaded: Audio stream ready. Video format (${newItems[0].metadata.codec}) detected.`
+            `Unsupported video codec (${newItems[0].metadata.codec || 'HEVC'}) detected — click Convert to fix.`
           );
         } else if (totalEmbeddedSubsFound > 0) {
           setSubtitleSettings((prev) => ({ ...prev, enabled: true }));
@@ -458,7 +523,7 @@ export default function App() {
         showToast('Please select a supported video or subtitle file');
       }
     },
-    [currentVideo, setSubtitleSettings, showToast]
+    [currentVideo, setSubtitleSettings, showToast, playerSettings.conversionQuality, playerSettings.conversionAutoUseCache]
   );
 
   const handlePlayUrl = useCallback(
@@ -537,22 +602,69 @@ export default function App() {
       }
 
       let embeddedSubs: SubtitleTrack[] = [];
-      let mkvInfo: Awaited<ReturnType<typeof inspectAndDiagnoseMkv>> | null = null;
-      if (originalFile && (await isMkvContainer(originalFile))) {
+      let inspection: Awaited<ReturnType<typeof inspectMediaFile>> | null = null;
+      let compatibility: Awaited<ReturnType<typeof evaluateBrowserCompatibility>> | null = null;
+      let decision: ReturnType<typeof buildProcessingDecision> | null = null;
+      if (originalFile) {
         try {
-          mkvInfo = await inspectAndDiagnoseMkv(originalFile, originalFile.name);
-          embeddedSubs = await extractMkvSubtitles(originalFile);
+          inspection = await inspectMediaFile(originalFile);
+          compatibility = await evaluateBrowserCompatibility(inspection);
+          decision = buildProcessingDecision(inspection, compatibility, {
+            quality: playerSettings.conversionQuality || 'balanced'
+          });
         } catch {
           // Non-fatal
+        }
+        if (await isMkvContainer(originalFile)) {
+          try {
+            embeddedSubs = await extractMkvSubtitles(originalFile);
+          } catch {
+            // Non-fatal
+          }
+        }
+      }
+
+      const primaryVideo = inspection?.videoStreams[0];
+      const primaryAudio = inspection?.audioStreams[0];
+      const hasUnsupportedVideo = Boolean(
+        compatibility
+          ? compatibility.video === 'unsupported' ||
+              !inspection?.hasVideoTrack ||
+              decision?.action === 'video-transcode' ||
+              decision?.action === 'full-transcode'
+          : record.hasUnsupportedVideoCodec
+      );
+
+      let finalPlaybackUrl = playbackUrl;
+      let usedCache = false;
+      let cacheKey: string | undefined;
+      let usedEncoder: string | undefined;
+      if (
+        originalFile &&
+        hasUnsupportedVideo &&
+        playerSettings.conversionAutoUseCache !== false &&
+        inspection?.fingerprint
+      ) {
+        const cached = await lookupCachedConversion(
+          originalFile,
+          inspection.fingerprint,
+          playerSettings.conversionQuality || 'balanced',
+          decision?.action
+        );
+        if (cached) {
+          finalPlaybackUrl = cached.url;
+          usedCache = true;
+          cacheKey = cached.record.cacheKey;
+          usedEncoder = cached.record.usedEncoder;
         }
       }
 
       const item: PlaylistItem = {
         id: record.id,
         title: record.title,
-        url: playbackUrl,
+        url: finalPlaybackUrl,
         originalFile,
-        duration: record.duration,
+        duration: inspection?.duration || record.duration,
         dateAdded: record.dateAdded,
         lastPosition: resume ? record.playbackPosition : 0,
         subtitleTracks: embeddedSubs,
@@ -560,24 +672,45 @@ export default function App() {
         metadata: {
           filename: record.originalFilename,
           fileSize: record.fileSize,
-          videoType: record.mimeType || (record.fileExtension ? `video/${record.fileExtension}` : undefined),
-          resolution: record.resolution,
-          codec: mkvInfo?.videoCodecName || record.videoCodec,
-          audioCodec: mkvInfo?.audioCodecName || record.audioCodec,
-          hasUnsupportedVideoCodec: mkvInfo ? !mkvInfo.isBrowserCompatibleVideo : record.hasUnsupportedVideoCodec,
-          isAudioOnly: mkvInfo ? mkvInfo.isAudioOnlyPlayable || !mkvInfo.hasVideoTrack : record.isAudioOnly,
-          issueDescription: mkvInfo?.issueDescription,
-          recommendedFfmpegCommand: mkvInfo?.recommendedFfmpegCommand,
-          losslessRemuxCommand: mkvInfo?.losslessRemuxCommand
+          duration: inspection?.duration || record.duration,
+          videoType: usedCache
+            ? 'video/mp4'
+            : inspection?.mimeType ||
+              record.mimeType ||
+              (record.fileExtension ? `video/${record.fileExtension}` : undefined),
+          resolution: primaryVideo?.resolution || record.resolution,
+          framerate: primaryVideo?.frameRate,
+          codec: primaryVideo?.codec || record.videoCodec,
+          videoCodecDetails: primaryVideo
+            ? `${primaryVideo.codec}${primaryVideo.profile ? ` (${primaryVideo.profile})` : ''}`
+            : record.videoCodec,
+          audioCodec: primaryAudio?.codec || record.audioCodec,
+          audioCodecDetails: primaryAudio?.codec || record.audioCodec,
+          hasUnsupportedVideoCodec: usedCache ? false : hasUnsupportedVideo,
+          isAudioOnly: usedCache ? false : Boolean(hasUnsupportedVideo && inspection?.hasAudioTrack),
+          issueDescription: usedCache ? null : decision?.reason || null,
+          recommendedFfmpegCommand: decision?.recommendedCommand,
+          losslessRemuxCommand: decision?.remuxCommand || undefined,
+          inspection: inspection || undefined,
+          compatibility: compatibility || undefined,
+          decision: decision || undefined,
+          convertedFromOriginal: usedCache,
+          originalSourceUrl: usedCache ? playbackUrl : undefined,
+          originalFileRef: originalFile,
+          usedConversionEncoder: usedEncoder,
+          conversionCacheKey: cacheKey
         }
       };
 
       setPlaylist((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
       setCurrentVideo(item);
       setIsLibraryOpen(false);
+      if (usedCache) {
+        showToast('Loaded verified browser-compatible copy from Conversion Cache!');
+      }
       library.recordPlayback(record.id, resume ? record.playbackPosition : 0, record.duration || 0, true);
     },
-    [library, showToast]
+    [library, showToast, playerSettings.conversionQuality, playerSettings.conversionAutoUseCache]
   );
   playLibraryVideoRef.current = handlePlayLibraryVideo;
 
@@ -747,6 +880,12 @@ export default function App() {
             if (currentVideo) {
               library.addCurrentPlayingVideo(currentVideo);
             }
+          }}
+          onUpdateCurrentVideo={(updated) => {
+            setCurrentVideo(updated);
+            setPlaylist((prev) =>
+              prev.map((item) => (item.id === updated.id ? updated : item))
+            );
           }}
         />
       )}

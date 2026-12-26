@@ -12,9 +12,10 @@ import {
   ThumbnailRecord,
   StorageEstimateInfo
 } from '../types/library';
+import { ConversionCacheRecord } from '../types/codec';
 
 const DB_NAME = 'CineMediaPlayerDB';
-const DB_VERSION = 3;
+const DB_VERSION = 4;
 
 export interface DBWriteResult {
   ok: boolean;
@@ -105,6 +106,13 @@ export class IndexedDBManager {
           // 8. Custom Playlists Store (v3)
           if (!db.objectStoreNames.contains('playlists')) {
             db.createObjectStore('playlists', { keyPath: 'id' });
+          }
+
+          // 9. Conversion Cache Store (v4)
+          if (!db.objectStoreNames.contains('conversionCache')) {
+            const cacheStore = db.createObjectStore('conversionCache', { keyPath: 'cacheKey' });
+            cacheStore.createIndex('sourceFingerprint', 'sourceFingerprint', { unique: false });
+            cacheStore.createIndex('lastAccessedAt', 'lastAccessedAt', { unique: false });
           }
         };
 
@@ -872,6 +880,180 @@ export class IndexedDBManager {
         resolve();
       }
     });
+  }
+
+  // ==================== CONVERSION CACHE (v4) ====================
+
+  async getConversionCache(cacheKey: string): Promise<ConversionCacheRecord | null> {
+    const db = await this.getDB();
+    if (!db) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('conversionCache', 'readwrite');
+        const store = tx.objectStore('conversionCache');
+        const req = store.get(cacheKey);
+        req.onsuccess = () => {
+          const rec: ConversionCacheRecord | undefined = req.result;
+          if (rec) {
+            rec.lastAccessedAt = Date.now();
+            try {
+              store.put(rec);
+            } catch {
+              // Non-fatal touch failure
+            }
+          }
+          resolve(rec || null);
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async findConversionCacheByFingerprint(
+    sourceFingerprint: string,
+    sourceSize: number,
+    sourceLastModified: number
+  ): Promise<ConversionCacheRecord | null> {
+    const db = await this.getDB();
+    if (!db) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('conversionCache', 'readonly');
+        const idx = tx.objectStore('conversionCache').index('sourceFingerprint');
+        const req = idx.getAll(IDBKeyRange.only(sourceFingerprint));
+        req.onsuccess = () => {
+          const matches: ConversionCacheRecord[] = req.result || [];
+          const valid = matches
+            .filter(
+              (m) =>
+                m.sourceSize === sourceSize &&
+                Math.abs((m.sourceLastModified || 0) - (sourceLastModified || 0)) < 2000 &&
+                Boolean(m.blob)
+            )
+            .sort((a, b) => b.validatedAt - a.validatedAt);
+          resolve(valid[0] || null);
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  async getAllConversionCache(): Promise<ConversionCacheRecord[]> {
+    const db = await this.getDB();
+    if (!db) return [];
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('conversionCache', 'readonly');
+        const req = tx.objectStore('conversionCache').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch {
+        resolve([]);
+      }
+    });
+  }
+
+  async saveConversionCache(
+    record: ConversionCacheRecord,
+    maxCacheMB = 500
+  ): Promise<DBWriteResult> {
+    const db = await this.getDB();
+    if (!db) return { ok: false, error: 'IndexedDB unavailable' };
+
+    const maxBytes = Math.max(50, maxCacheMB) * 1024 * 1024;
+    if (record.blob && record.blob.size > maxBytes) {
+      return { ok: false, quotaExceeded: true, error: 'Converted file exceeds configured cache limit' };
+    }
+
+    // LRU eviction before inserting so cache stays within configured size limit
+    const existing = await this.getAllConversionCache();
+    let totalBytes = existing.reduce((sum, r) => sum + (r.blobStored ? r.outputSize : 0), 0);
+    const sorted = [...existing]
+      .filter((r) => r.cacheKey !== record.cacheKey)
+      .sort((a, b) => a.lastAccessedAt - b.lastAccessedAt);
+
+    const toDelete: string[] = [];
+    const incomingBytes = record.blobStored ? record.outputSize : 0;
+    for (const old of sorted) {
+      if (totalBytes + incomingBytes <= maxBytes) break;
+      toDelete.push(old.cacheKey);
+      totalBytes -= old.blobStored ? old.outputSize : 0;
+    }
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('conversionCache', 'readwrite');
+        const store = tx.objectStore('conversionCache');
+        for (const k of toDelete) store.delete(k);
+        store.put(record);
+        tx.oncomplete = () => resolve({ ok: true });
+        tx.onerror = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Conversion cache write failed'
+          });
+        tx.onabort = () =>
+          resolve({
+            ok: false,
+            quotaExceeded: isQuotaError(tx.error),
+            error: tx.error?.message || 'Conversion cache write aborted'
+          });
+      } catch (err) {
+        resolve({
+          ok: false,
+          quotaExceeded: isQuotaError(err),
+          error: (err as Error)?.message || 'Storage error'
+        });
+      }
+    });
+  }
+
+  async deleteConversionCache(cacheKey: string): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('conversionCache', 'readwrite');
+        tx.objectStore('conversionCache').delete(cacheKey);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  async clearConversionCache(): Promise<void> {
+    const db = await this.getDB();
+    if (!db) return;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('conversionCache', 'readwrite');
+        tx.objectStore('conversionCache').clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
+  async getConversionCacheStats(): Promise<{ count: number; totalBytes: number }> {
+    const all = await this.getAllConversionCache();
+    return {
+      count: all.length,
+      totalBytes: all.reduce((sum, r) => sum + (r.blobStored ? r.outputSize : 0), 0)
+    };
   }
 }
 

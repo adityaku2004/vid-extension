@@ -12,6 +12,7 @@
     "build:all": "node scripts/build-extension.js chrome && node scripts/build-extension.js firefox && node scripts/package-xpi.js",
     "preview": "vite preview",
     "clean": "rm -rf dist dist-chrome dist-firefox",
+    "companion": "node scripts/ffmpeg-companion.mjs",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

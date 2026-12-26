@@ -290,6 +290,15 @@ export function useVideoPlayer({
     setActiveCue(matchingCue || null);
   }, [currentTime, subtitleSettings.enabled, subtitleSettings.syncOffset, currentVideo]);
 
+  // Reset audio-only overlay and stale errors immediately when source URL or metadata status changes
+  useEffect(() => {
+    const metadataUnsupported = Boolean(
+      currentVideo?.metadata?.hasUnsupportedVideoCodec || currentVideo?.metadata?.isAudioOnly
+    );
+    setIsAudioOnly(metadataUnsupported);
+    setError(null);
+  }, [currentVideo?.id, currentVideo?.url, currentVideo?.metadata?.hasUnsupportedVideoCodec, currentVideo?.metadata?.isAudioOnly]);
+
   // Video Event Listeners
   useEffect(() => {
     const video = videoRef.current;

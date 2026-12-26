@@ -12,7 +12,9 @@ import {
   Check,
   Minus,
   Plus,
-  Film
+  Film,
+  HardDrive,
+  Trash2
 } from 'lucide-react';
 import { Modal } from '../Common/Modal';
 import {
@@ -23,8 +25,11 @@ import {
   SubtitleFont,
   AspectRatioMode,
   TimelinePreviewSize,
-  TimelinePreviewPosition
+  TimelinePreviewPosition,
+  ConversionQuality
 } from '../../types';
+import { indexedDBManager } from '../../browser/indexedDB';
+import { formatFileSize } from '../../utils/fileHelpers';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -56,6 +61,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onResetDefaults
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('player');
+  const [cacheStats, setCacheStats] = useState<{ count: number; totalBytes: number }>({
+    count: 0,
+    totalBytes: 0
+  });
+
+  React.useEffect(() => {
+    if (isOpen) {
+      indexedDBManager.getConversionCacheStats().then(setCacheStats);
+    }
+  }, [isOpen]);
 
   return (
     <Modal
@@ -468,6 +483,83 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <option value="21:9">21:9 CinemaScope</option>
               <option value="fill">Fill (Stretch)</option>
             </select>
+          </div>
+
+          {/* Codec Conversion & Cache */}
+          <div className="p-3.5 rounded-xl bg-white/5 border border-white/5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-semibold text-white">
+                <HardDrive className="w-4 h-4 text-cyan-400" />
+                <span>HEVC Conversion &amp; Cache</span>
+              </div>
+              <span className="text-[11px] font-mono-time text-gray-400">
+                {cacheStats.count} cached · {formatFileSize(cacheStats.totalBytes)}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="space-y-1">
+                <span className="text-[11px] text-gray-400">Default Conversion Quality</span>
+                <select
+                  value={playerSettings.conversionQuality || 'balanced'}
+                  onChange={(e) =>
+                    onUpdatePlayerSettings({
+                      conversionQuality: e.target.value as ConversionQuality
+                    })
+                  }
+                  className="w-full bg-black/60 border border-white/10 text-cyan-300 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-cyan-500"
+                >
+                  <option value="fast">Fast (CRF 26, ultrafast)</option>
+                  <option value="balanced">Balanced (CRF 23, veryfast)</option>
+                  <option value="high">High Quality (CRF 18, fast)</option>
+                  <option value="compact">Compact (CRF 28, fast)</option>
+                </select>
+              </label>
+
+              <label className="space-y-1">
+                <span className="text-[11px] text-gray-400">Cache Size Limit (MB)</span>
+                <input
+                  type="number"
+                  min={50}
+                  max={4096}
+                  step={50}
+                  value={playerSettings.conversionCacheLimitMB ?? 500}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    if (!isNaN(v) && v >= 50 && v <= 4096) {
+                      onUpdatePlayerSettings({ conversionCacheLimitMB: v });
+                    }
+                  }}
+                  className="w-full bg-black/60 border border-white/10 text-cyan-300 rounded-lg px-2.5 py-1.5 font-mono-time text-xs focus:outline-none focus:border-cyan-500"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/5">
+              <label className="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={playerSettings.conversionAutoUseCache ?? true}
+                  onChange={(e) =>
+                    onUpdatePlayerSettings({ conversionAutoUseCache: e.target.checked })
+                  }
+                  className="accent-cyan-500"
+                />
+                <span>Auto-reuse validated cached conversions</span>
+              </label>
+              <button
+                type="button"
+                disabled={cacheStats.count === 0}
+                onClick={async () => {
+                  await indexedDBManager.clearConversionCache();
+                  setCacheStats({ count: 0, totalBytes: 0 });
+                }}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 disabled:opacity-40 text-red-300 border border-red-500/25 text-[11px] font-medium"
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Clear Cache</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

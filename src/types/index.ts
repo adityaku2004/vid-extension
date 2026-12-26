@@ -47,6 +47,14 @@ export interface VideoMetadata {
   issueDescription?: string | null;
   recommendedFfmpegCommand?: string;
   losslessRemuxCommand?: string;
+  inspection?: import('./codec').MediaInspectionResult;
+  compatibility?: import('./codec').BrowserCompatibilityReport;
+  decision?: import('./codec').ProcessingDecision;
+  convertedFromOriginal?: boolean;
+  originalSourceUrl?: string;
+  originalFileRef?: File;
+  usedConversionEncoder?: string;
+  conversionCacheKey?: string;
 }
 
 export interface VideoBookmark {
@@ -100,6 +108,11 @@ export interface PlayerSettings {
   timelinePreviewInterval: number; // ms between uncached frame extractions
   timelinePreviewShowTimestamp: boolean;
   timelinePreviewPosition: TimelinePreviewPosition;
+  conversionQuality?: import('./codec').ConversionQuality;
+  conversionCompanionUrl?: string;
+  conversionCacheLimitMB?: number;
+  conversionAutoUseCache?: boolean;
+  conversionPreferHardwareAccel?: boolean;
 }
 
 export interface EqualizerBand {
@@ -140,3 +153,4 @@ export interface ToastMessage {
 }
 
 export * from './library';
+export * from './codec';
