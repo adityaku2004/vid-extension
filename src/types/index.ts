@@ -1,8 +1,21 @@
+export interface SubtitleCueStyle {
+  color?: string;
+  outlineColor?: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  align?: 'bottom-left' | 'bottom-center' | 'bottom-right' | 'middle-left' | 'middle-center' | 'middle-right' | 'top-left' | 'top-center' | 'top-right';
+  fontName?: string;
+  fontSize?: number;
+  positionPercent?: { x: number; y: number };
+}
+
 export interface SubtitleCue {
   id: string | number;
   startTime: number; // in seconds
   endTime: number; // in seconds
   text: string;
+  style?: SubtitleCueStyle;
 }
 
 export interface SubtitleTrack {
@@ -10,6 +23,11 @@ export interface SubtitleTrack {
   label: string;
   language: string;
   isCustom?: boolean;
+  format?: 'SRT' | 'ASS' | 'SSA' | 'WebVTT' | 'PGS' | 'VobSub' | 'TEXT';
+  codecId?: string;
+  trackNumber?: number;
+  isDefault?: boolean;
+  isForced?: boolean;
   cues: SubtitleCue[];
   vttBlobUrl?: string;
   srcLang?: string;
@@ -18,6 +36,7 @@ export interface SubtitleTrack {
 export type SubtitleSize = 'small' | 'medium' | 'large' | 'extralarge';
 export type SubtitlePosition = 'bottom' | 'middle' | 'top';
 export type SubtitleFont = 'sans' | 'serif' | 'mono';
+export type SubtitleOutline = 'none' | 'thin' | 'strong';
 
 export interface SubtitleSettings {
   enabled: boolean;
@@ -26,6 +45,8 @@ export interface SubtitleSettings {
   backgroundOpacity: number; // 0 to 1
   position: SubtitlePosition;
   font: SubtitleFont;
+  outline?: SubtitleOutline;
+  preserveAssStyles?: boolean;
   bottomOffset: number; // in px or percentage
   syncOffset: number; // in seconds (positive delays, negative advances)
 }
@@ -55,6 +76,7 @@ export interface VideoMetadata {
   originalFileRef?: File;
   usedConversionEncoder?: string;
   conversionCacheKey?: string;
+  activeBackend?: import('./codec').PlaybackBackendType;
 }
 
 export interface VideoBookmark {
@@ -76,6 +98,9 @@ export interface PlaylistItem {
   duration?: number;
   subtitleTracks: SubtitleTrack[];
   selectedSubtitleTrackId?: string | null;
+  selectedAudioTrackIndex?: number;
+  selectedVideoTrackIndex?: number;
+  audioSyncOffset?: number;
   lastPosition?: number;
   bookmarks?: VideoBookmark[];
   dateAdded: number;

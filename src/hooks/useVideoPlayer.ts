@@ -20,6 +20,7 @@ export function useVideoPlayer({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const gainNodeRef = useRef<GainNode | null>(null);
+  const delayNodeRef = useRef<DelayNode | null>(null);
   const audioSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
 
   // Playback state
@@ -37,6 +38,7 @@ export function useVideoPlayer({
   const [error, setError] = useState<string | null>(null);
   const [activeCue, setActiveCue] = useState<SubtitleCue | null>(null);
   const [isAudioOnly, setIsAudioOnly] = useState(false);
+  const [audioSyncOffset, setAudioSyncOffset] = useState(0);
 
   // Seeking & Buffering optimization refs
   const targetSeekTimeRef = useRef<number | null>(null);
@@ -54,18 +56,38 @@ export function useVideoPlayer({
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const source = ctx.createMediaElementSource(videoRef.current);
+      const delay = ctx.createDelay(3.0);
       const gain = ctx.createGain();
 
-      source.connect(gain);
+      delay.delayTime.value = Math.max(0, Math.min(3.0, audioSyncOffset));
+      source.connect(delay);
+      delay.connect(gain);
       gain.connect(ctx.destination);
 
       audioContextRef.current = ctx;
       audioSourceRef.current = source;
+      delayNodeRef.current = delay;
       gainNodeRef.current = gain;
     } catch (e) {
       console.warn('Audio Context init note (may already be attached):', e);
     }
-  }, []);
+  }, [audioSyncOffset]);
+
+  // Adjust live audio synchronization delay without restarting playback
+  const updateAudioSyncOffset = useCallback((seconds: number) => {
+    const clamped = Math.max(0, Math.min(3.0, seconds));
+    setAudioSyncOffset(clamped);
+    if (clamped > 0) {
+      setupAudioGraph();
+    }
+    if (delayNodeRef.current && audioContextRef.current) {
+      delayNodeRef.current.delayTime.setValueAtTime(clamped, audioContextRef.current.currentTime);
+      if (audioContextRef.current.state === 'suspended') {
+        audioContextRef.current.resume().catch(() => {});
+      }
+    }
+    onShowToast?.(clamped > 0 ? `Audio delay: +${clamped.toFixed(2)}s` : 'Audio delay reset');
+  }, [setupAudioGraph, onShowToast]);
 
   // Update volume & gain
   const updateVolume = useCallback((newVol: number, muted?: boolean) => {
@@ -485,12 +507,14 @@ export function useVideoPlayer({
     activeCue,
     isAudioOnly,
     setIsAudioOnly,
+    audioSyncOffset,
     togglePlay,
     play,
     pause,
     seekTo,
     seekRelative,
     updateVolume,
+    updateAudioSyncOffset,
     changePlaybackRate,
     togglePip
   };

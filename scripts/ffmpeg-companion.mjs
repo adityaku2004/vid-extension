@@ -80,7 +80,7 @@ function setCorsHeaders(req, res) {
   const origin = req.headers.origin || '*';
   res.setHeader('Access-Control-Allow-Origin', origin === 'null' ? '*' : origin);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Filename, X-Action, X-Quality, X-Hw-Encoder, X-Preserve-Subtitles, Range');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Filename, X-Action, X-Quality, X-Hw-Encoder, X-Preserve-Subtitles, X-Audio-Track, Range');
   res.setHeader('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, X-Job-Id, X-Used-Encoder');
 }
 
@@ -138,7 +138,7 @@ async function probeFile(inputPath) {
   }
 }
 
-function buildFfmpegArgs({ inputPath, outputPath, action, quality, hwEncoder, preserveSubtitles, probe }) {
+function buildFfmpegArgs({ inputPath, outputPath, action, quality, hwEncoder, preserveSubtitles, audioTrackIndex, probe }) {
   const qMap = {
     fast: { crf: '26', preset: 'ultrafast' },
     balanced: { crf: '23', preset: 'veryfast' },
@@ -166,7 +166,11 @@ function buildFfmpegArgs({ inputPath, outputPath, action, quality, hwEncoder, pr
     args.push('-map', '0:v:0');
   }
   if (audioStreams.length > 0) {
-    args.push('-map', '0:a?');
+    if (typeof audioTrackIndex === 'number' && audioTrackIndex >= 0 && audioTrackIndex < audioStreams.length) {
+      args.push('-map', `0:a:${audioTrackIndex}`);
+    } else {
+      args.push('-map', '0:a?');
+    }
   }
   if (preserveSubtitles && allSubsText) {
     args.push('-map', '0:s?');
@@ -254,6 +258,11 @@ async function handleConvert(req, res) {
   const quality = String(req.headers['x-quality'] || 'balanced');
   const requestedHw = String(req.headers['x-hw-encoder'] || '');
   const preserveSubtitles = String(req.headers['x-preserve-subtitles'] || 'true') !== 'false';
+  const rawAudioIdx = req.headers['x-audio-track'];
+  const audioTrackIndex =
+    rawAudioIdx !== undefined && rawAudioIdx !== '' && Number.isInteger(Number(rawAudioIdx))
+      ? Number(rawAudioIdx)
+      : undefined;
 
   const inputPath = path.join(TEMP_ROOT, `${jobId}_in${ext}`);
   const suffix = action === 'fast-remux' ? 'remuxed' : action === 'audio-transcode' ? 'aac' : 'h264';
@@ -325,6 +334,7 @@ async function handleConvert(req, res) {
       quality,
       hwEncoder,
       preserveSubtitles,
+      audioTrackIndex,
       probe
     });
 
@@ -541,6 +551,91 @@ function handleCancelJob(res, jobId) {
   return sendJson(res, 200, { ok: true, cancelled: jobId });
 }
 
+async function handleExtractSubtitles(req, res) {
+  const health = await detectCapabilities();
+  if (!health.ok || !health.ffprobeAvailable) {
+    return sendJson(res, 503, { errorCode: 'FFMPEG_UNAVAILABLE', error: 'FFmpeg/ffprobe unavailable on PATH.' });
+  }
+  const jobId = crypto.randomBytes(10).toString('hex');
+  let rawName = 'video.mkv';
+  try {
+    rawName = decodeURIComponent(String(req.headers['x-filename'] || 'video.mkv'));
+  } catch {
+    rawName = 'video.mkv';
+  }
+  const parsedExt = path.extname(rawName);
+  const ext = /^\.[a-zA-Z0-9]{1,8}$/.test(parsedExt) ? parsedExt.toLowerCase() : '.mkv';
+  const inputPath = path.join(TEMP_ROOT, `${jobId}_sub${ext}`);
+
+  const writeStream = fs.createWriteStream(inputPath);
+  req.pipe(writeStream);
+  try {
+    await new Promise((resolve, reject) => {
+      writeStream.on('finish', resolve);
+      writeStream.on('error', reject);
+      req.on('error', reject);
+    });
+    const probe = await probeFile(inputPath);
+    const subStreams = (probe?.streams || []).filter((s) => s.codec_type === 'subtitle');
+    const textCodecs = new Set(['subrip', 'srt', 'ass', 'ssa', 'webvtt', 'mov_text', 'text']);
+    const tracks = [];
+    for (let i = 0; i < subStreams.length; i++) {
+      const s = subStreams[i];
+      const codec = String(s.codec_name || '').toLowerCase();
+      if (!textCodecs.has(codec)) continue;
+      const fmt = codec === 'ass' || codec === 'ssa' ? codec : codec === 'webvtt' ? 'webvtt' : 'srt';
+      const extracted = await runExec(
+        'ffmpeg',
+        ['-v', 'error', '-i', inputPath, '-map', `0:s:${i}`, '-f', fmt, 'pipe:1'],
+        30000
+      );
+      if (extracted.ok && extracted.stdout.trim()) {
+        tracks.push({
+          index: i,
+          trackNumber: s.index,
+          codec,
+          format: fmt.toUpperCase(),
+          language: s.tags?.language || 'und',
+          title: s.tags?.title || '',
+          isDefault: Boolean(s.disposition?.default),
+          isForced: Boolean(s.disposition?.forced),
+          content: extracted.stdout
+        });
+      }
+    }
+    return sendJson(res, 200, { ok: true, tracks });
+  } catch (err) {
+    return sendJson(res, 500, { error: String(err?.message || err) });
+  } finally {
+    safeCleanup(inputPath);
+  }
+}
+
+async function handleProbe(req, res) {
+  const health = await detectCapabilities();
+  if (!health.ok || !health.ffprobeAvailable) {
+    return sendJson(res, 503, { errorCode: 'FFMPEG_UNAVAILABLE', error: 'FFmpeg/ffprobe unavailable on PATH.' });
+  }
+  const jobId = crypto.randomBytes(10).toString('hex');
+  const inputPath = path.join(TEMP_ROOT, `${jobId}_probe.mkv`);
+  const writeStream = fs.createWriteStream(inputPath);
+  req.pipe(writeStream);
+  try {
+    await new Promise((resolve, reject) => {
+      writeStream.on('finish', resolve);
+      writeStream.on('error', reject);
+      req.on('error', reject);
+    });
+    const probe = await probeFile(inputPath);
+    if (!probe) return sendJson(res, 422, { error: 'Failed to probe media container.' });
+    return sendJson(res, 200, { ok: true, probe });
+  } catch (err) {
+    return sendJson(res, 500, { error: String(err?.message || err) });
+  } finally {
+    safeCleanup(inputPath);
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   const hostHeader = String(req.headers.host || '').split(':')[0].toLowerCase();
   if (hostHeader && hostHeader !== '127.0.0.1' && hostHeader !== 'localhost') {
@@ -557,6 +652,14 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/health') {
     const health = await detectCapabilities();
     return sendJson(res, 200, health);
+  }
+
+  if (req.method === 'POST' && url.pathname === '/probe') {
+    return handleProbe(req, res);
+  }
+
+  if (req.method === 'POST' && url.pathname === '/extract-subtitles') {
+    return handleExtractSubtitles(req, res);
   }
 
   if (req.method === 'POST' && url.pathname === '/convert') {

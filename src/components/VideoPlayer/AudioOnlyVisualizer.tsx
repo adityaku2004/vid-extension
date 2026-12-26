@@ -23,6 +23,7 @@ interface AudioOnlyVisualizerProps {
   conversionJob?: ConversionJobState | null;
   backendInfo?: ConversionBackendInfo | null;
   onStartConversion?: () => void;
+  onDecodeSoftware?: () => void;
   onCancelConversion?: () => void;
   onLoadConvertedFile?: (file: File) => void;
   onOpenDiagnostic: () => void;
@@ -43,6 +44,7 @@ export const AudioOnlyVisualizer: React.FC<AudioOnlyVisualizerProps> = ({
   conversionJob,
   backendInfo,
   onStartConversion,
+  onDecodeSoftware,
   onCancelConversion,
   onLoadConvertedFile,
   onOpenDiagnostic,
@@ -196,6 +198,14 @@ export const AudioOnlyVisualizer: React.FC<AudioOnlyVisualizerProps> = ({
                 {videoStream.resolution}
               </span>
             )}
+            {(currentVideo?.subtitleTracks?.length || 0) > 0 && (
+              <span className="px-2 py-0.5 rounded-md bg-purple-500/10 border border-purple-500/25 text-purple-300">
+                Subs: {currentVideo!.subtitleTracks.length}
+              </span>
+            )}
+            <span className="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/25 text-cyan-300">
+              Backend: {backendInfo?.available ? 'Local FFmpeg Companion' : 'Browser / Fallback'}
+            </span>
           </div>
         </div>
 
@@ -268,7 +278,28 @@ export const AudioOnlyVisualizer: React.FC<AudioOnlyVisualizerProps> = ({
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs shadow-lg shadow-cyan-500/20 transition-all hover:scale-[1.02] active:scale-95"
               >
                 {isRemux ? <Zap className="w-4 h-4" /> : <RefreshCw className="w-4 h-4" />}
-                <span>{primaryLabel}</span>
+                <span>{isRemux ? 'Try Compatible Playback (Remux)' : primaryLabel}</span>
+              </button>
+            )}
+
+            {!isAudioOnlyContainer && !isRemux && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onDecodeSoftware) {
+                    onDecodeSoftware();
+                  } else if (backendInfo?.available && onStartConversion) {
+                    onStartConversion();
+                  } else {
+                    onOpenDiagnostic();
+                  }
+                }}
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/30 text-blue-200 font-semibold text-xs transition-all active:scale-95"
+                title="Probe WebCodecs or run software libx264 decoding via companion"
+              >
+                <RefreshCw className="w-4 h-4 text-blue-300" />
+                <span>Decode Using Software</span>
               </button>
             )}
 
@@ -281,7 +312,7 @@ export const AudioOnlyVisualizer: React.FC<AudioOnlyVisualizerProps> = ({
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white font-medium text-xs backdrop-blur-md transition-all active:scale-95"
             >
               <Wrench className="w-4 h-4 text-cyan-400" />
-              <span>Diagnose Codec Compatibility</span>
+              <span>Diagnose Playback</span>
             </button>
 
             {!isAudioOnlyContainer && onLoadConvertedFile && (

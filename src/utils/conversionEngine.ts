@@ -308,6 +308,7 @@ export async function runCompanionConversion(params: {
   quality: ConversionQuality;
   preferHardwareAccel: boolean;
   preserveSubtitles: boolean;
+  audioTrackIndex?: number;
   maxCacheMB: number;
   signal: AbortSignal;
   onStateChange: (state: ConversionJobState) => void;
@@ -320,6 +321,7 @@ export async function runCompanionConversion(params: {
     quality,
     preferHardwareAccel,
     preserveSubtitles,
+    audioTrackIndex,
     maxCacheMB,
     signal,
     onStateChange
@@ -373,16 +375,21 @@ export async function runCompanionConversion(params: {
   const cleanUrl = backend.url.replace(/\/+$/, '');
 
   try {
+    const reqHeaders: Record<string, string> = {
+      'Content-Type': 'application/octet-stream',
+      'X-Filename': encodeURIComponent(file.name),
+      'X-Action': decision.action,
+      'X-Quality': quality,
+      'X-Hw-Encoder': hwEncoder,
+      'X-Preserve-Subtitles': String(preserveSubtitles)
+    };
+    if (typeof audioTrackIndex === 'number' && audioTrackIndex >= 0) {
+      reqHeaders['X-Audio-Track'] = String(audioTrackIndex);
+    }
+
     const response = await fetch(`${cleanUrl}/convert`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'X-Filename': encodeURIComponent(file.name),
-        'X-Action': decision.action,
-        'X-Quality': quality,
-        'X-Hw-Encoder': hwEncoder,
-        'X-Preserve-Subtitles': String(preserveSubtitles)
-      },
+      headers: reqHeaders,
       body: file,
       signal
     });

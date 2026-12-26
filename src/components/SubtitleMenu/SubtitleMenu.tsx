@@ -8,12 +8,20 @@ import {
   Clock,
   Palette,
   Minus,
-  Plus
+  Plus,
+  Sparkles
 } from 'lucide-react';
-import { SubtitleTrack, SubtitleSettings, SubtitleSize, SubtitlePosition, SubtitleFont } from '../../types';
+import {
+  SubtitleTrack,
+  SubtitleSettings,
+  SubtitleSize,
+  SubtitlePosition,
+  SubtitleFont,
+  SubtitleOutline
+} from '../../types';
 import { parseSRT } from '../../utils/srtParser';
 import { parseVTT } from '../../utils/vttParser';
-import { parseASS } from '../../utils/assParser';
+import { parseASSWithStyles } from '../../utils/assParser';
 import { generateId } from '../../utils/fileHelpers';
 
 interface SubtitleMenuProps {
@@ -70,12 +78,16 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
       const text = await file.text();
       const nameLower = file.name.toLowerCase();
       let cues = [];
+      let format: SubtitleTrack['format'] = 'SRT';
       if (nameLower.endsWith('.ass') || nameLower.endsWith('.ssa')) {
-        cues = parseASS(text);
+        cues = parseASSWithStyles(text).cues;
+        format = nameLower.endsWith('.ssa') ? 'SSA' : 'ASS';
       } else if (nameLower.endsWith('.srt') || nameLower.endsWith('.sub') || nameLower.endsWith('.sbv')) {
         cues = parseSRT(text);
+        format = 'SRT';
       } else {
         cues = parseVTT(text);
+        format = 'WebVTT';
       }
 
       if (cues.length > 0) {
@@ -83,6 +95,7 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
           id: generateId(),
           label: file.name.replace(/\.[^/.]+$/, ''),
           language: 'custom',
+          format,
           isCustom: true,
           cues
         };
@@ -103,7 +116,7 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
   return (
     <div
       ref={menuRef}
-      className="absolute bottom-16 right-20 z-50 w-80 p-3 rounded-2xl glass-panel bg-[#101114]/95 border border-white/10 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 max-h-[80vh] overflow-y-auto space-y-4 text-xs"
+      className="absolute bottom-16 right-0 z-50 w-80 p-3 rounded-2xl glass-panel bg-[#101114]/95 border border-white/10 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95 duration-150 max-h-[80vh] overflow-y-auto space-y-4 text-xs"
     >
       {/* Header */}
       <div className="flex items-center justify-between pb-2 border-b border-white/10">
@@ -129,14 +142,14 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
       {/* Tracks List */}
       <div>
         <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 flex items-center justify-between">
-          <span>Tracks</span>
+          <span>Tracks ({tracks.length})</span>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             className="text-cyan-400 hover:text-cyan-300 flex items-center gap-1 font-normal capitalize"
           >
             <Upload className="w-3 h-3" />
-            <span>Load File (.srt / .vtt / .ass)</span>
+            <span>Load (.srt/.vtt/.ass)</span>
           </button>
           <input
             ref={fileInputRef}
@@ -147,7 +160,7 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
           <button
             type="button"
             onClick={() => {
@@ -176,14 +189,34 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
                   onSelectTrack(track.id);
                   onUpdateSettings({ enabled: true });
                 }}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
+                className={`w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors text-left ${
                   isSelected
                     ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-medium'
                     : 'text-gray-300 hover:text-white hover:bg-white/5'
                 }`}
               >
-                <span className="truncate pr-2">{track.label}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate">{track.label}</div>
+                  <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                    {track.format && (
+                      <span className="px-1 py-0.2 rounded bg-purple-500/20 text-purple-300 text-[9px] font-mono-time">
+                        {track.format}
+                      </span>
+                    )}
+                    {track.isDefault && (
+                      <span className="px-1 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[9px]">
+                        Default
+                      </span>
+                    )}
+                    {track.isForced && (
+                      <span className="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[9px]">
+                        Forced
+                      </span>
+                    )}
+                    <span className="text-[9px] text-gray-500">{track.cues.length} cues</span>
+                  </div>
+                </div>
+                {isSelected && <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0" />}
               </button>
             );
           })}
@@ -192,53 +225,115 @@ export const SubtitleMenu: React.FC<SubtitleMenuProps> = ({
 
       {/* Appearance Settings Section */}
       <div className="pt-2 border-t border-white/10 space-y-3">
-        {/* Size Selection */}
-        <div>
-          <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-            <Type className="w-3 h-3 text-cyan-400" />
-            <span>Subtitle Size</span>
+        {/* Size & Font */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+              <Type className="w-3 h-3 text-cyan-400" />
+              <span>Size</span>
+            </div>
+            <div className="grid grid-cols-4 gap-0.5">
+              {(['small', 'medium', 'large', 'extralarge'] as SubtitleSize[]).map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  onClick={() => onUpdateSettings({ size: sz })}
+                  className={`py-1 rounded text-center capitalize text-[10px] ${
+                    settings.size === sz
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
+                      : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                  }`}
+                >
+                  {sz === 'extralarge' ? 'XL' : sz[0].toUpperCase()}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-4 gap-1">
-            {(['small', 'medium', 'large', 'extralarge'] as SubtitleSize[]).map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                onClick={() => onUpdateSettings({ size: sz })}
-                className={`py-1 rounded text-center capitalize transition-colors text-[11px] ${
-                  settings.size === sz
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
-                    : 'bg-white/5 text-gray-300 hover:bg-white/10'
-                }`}
-              >
-                {sz === 'extralarge' ? 'XL' : sz}
-              </button>
-            ))}
+
+          <div>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+              Font
+            </div>
+            <div className="grid grid-cols-3 gap-0.5">
+              {(['sans', 'serif', 'mono'] as SubtitleFont[]).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => onUpdateSettings({ font: f })}
+                  className={`py-1 rounded text-center capitalize text-[10px] ${
+                    settings.font === f
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
+                      : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                  }`}
+                >
+                  {f}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Position Selection */}
-        <div>
-          <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
-            <MoveVertical className="w-3 h-3 text-cyan-400" />
-            <span>Position</span>
+        {/* Position & Outline */}
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <div className="flex items-center gap-1 text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+              <MoveVertical className="w-3 h-3 text-cyan-400" />
+              <span>Position</span>
+            </div>
+            <div className="grid grid-cols-3 gap-0.5">
+              {(['bottom', 'middle', 'top'] as SubtitlePosition[]).map((pos) => (
+                <button
+                  key={pos}
+                  type="button"
+                  onClick={() => onUpdateSettings({ position: pos })}
+                  className={`py-1 rounded text-center capitalize text-[10px] ${
+                    settings.position === pos
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
+                      : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                  }`}
+                >
+                  {pos}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-1">
-            {(['bottom', 'middle', 'top'] as SubtitlePosition[]).map((pos) => (
-              <button
-                key={pos}
-                type="button"
-                onClick={() => onUpdateSettings({ position: pos })}
-                className={`py-1 rounded text-center capitalize transition-colors text-[11px] ${
-                  settings.position === pos
-                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
-                    : 'bg-white/5 text-gray-300 hover:bg-white/10'
-                }`}
-              >
-                {pos}
-              </button>
-            ))}
+
+          <div>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+              Outline
+            </div>
+            <div className="grid grid-cols-3 gap-0.5">
+              {(['none', 'thin', 'strong'] as SubtitleOutline[]).map((o) => (
+                <button
+                  key={o}
+                  type="button"
+                  onClick={() => onUpdateSettings({ outline: o })}
+                  className={`py-1 rounded text-center capitalize text-[10px] ${
+                    (settings.outline || 'thin') === o
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold'
+                      : 'bg-white/5 text-gray-300 hover:bg-white/10'
+                  }`}
+                >
+                  {o}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+
+        {/* Preserve ASS/SSA Styling */}
+        <label className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white/5 cursor-pointer">
+          <div className="flex items-center gap-1.5 text-[11px] text-gray-200">
+            <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+            <span>Preserve ASS/SSA styling</span>
+          </div>
+          <input
+            type="checkbox"
+            checked={settings.preserveAssStyles !== false}
+            onChange={(e) => onUpdateSettings({ preserveAssStyles: e.target.checked })}
+            className="accent-cyan-500"
+          />
+        </label>
 
         {/* Color Presets */}
         <div>

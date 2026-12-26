@@ -92,7 +92,14 @@ function mapMp4AudioFamily(fourcc: string): {
   return { family: 'unknown', codec: fourcc || 'Unknown Audio' };
 }
 
-function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: string, title?: string): SubtitleStreamInfo {
+function formatMkvSubtitleInfo(
+  codecId: string,
+  trackNumber: number,
+  language?: string,
+  title?: string,
+  isDefault?: boolean,
+  isForced?: boolean
+): SubtitleStreamInfo {
   const id = codecId.toUpperCase();
   if (id.includes('UTF8') || id === 'S_TEXT/SRT') {
     return {
@@ -101,6 +108,8 @@ function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: 
       format: 'SRT',
       language,
       title,
+      isDefault,
+      isForced,
       isTextBased: true,
       canCopyToMp4: true,
       preservationNote: 'Converted to MP4 mov_text & retained for overlay'
@@ -113,6 +122,8 @@ function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: 
       format: 'WebVTT',
       language,
       title,
+      isDefault,
+      isForced,
       isTextBased: true,
       canCopyToMp4: true,
       preservationNote: 'Converted to MP4 mov_text & retained for overlay'
@@ -125,6 +136,8 @@ function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: 
       format: id.includes('SSA') ? 'SSA' : 'ASS',
       language,
       title,
+      isDefault,
+      isForced,
       isTextBased: true,
       canCopyToMp4: true,
       preservationNote: 'Converted to mov_text; styled ASS retained from original source'
@@ -137,6 +150,8 @@ function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: 
       format: 'PGS (Bitmap)',
       language,
       title,
+      isDefault,
+      isForced,
       isTextBased: false,
       canCopyToMp4: false,
       preservationNote: 'Image-based subtitle cannot be embedded in MP4; original MKV kept as source'
@@ -149,6 +164,8 @@ function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: 
       format: 'VobSub (Bitmap)',
       language,
       title,
+      isDefault,
+      isForced,
       isTextBased: false,
       canCopyToMp4: false,
       preservationNote: 'Image-based subtitle cannot be embedded in MP4; original MKV kept as source'
@@ -160,6 +177,8 @@ function formatMkvSubtitleInfo(codecId: string, trackNumber: number, language?: 
     format: codecId || 'Subtitle',
     language,
     title,
+    isDefault,
+    isForced,
     isTextBased: id.startsWith('S_TEXT'),
     canCopyToMp4: id.startsWith('S_TEXT'),
     preservationNote: 'Preserved when technically supported by target container'
@@ -658,6 +677,8 @@ export async function inspectMediaFile(file: File): Promise<MediaInspectionResul
               : undefined,
         language: vt.language,
         title: vt.name,
+        isDefault: vt.isDefault,
+        isForced: vt.isForced,
         compatibility: 'unknown'
       };
       stream.mimeCodecString = buildVideoMimeCodec(stream);
@@ -676,6 +697,8 @@ export async function inspectMediaFile(file: File): Promise<MediaInspectionResul
         channels: at.channels,
         sampleRate: at.samplingFrequency ? Math.round(at.samplingFrequency) : undefined,
         bitDepth: at.bitDepth,
+        isDefault: at.isDefault,
+        isForced: at.isForced,
         compatibility: 'unknown'
       };
       stream.mimeCodecString = buildAudioMimeCodec(stream);
@@ -683,7 +706,14 @@ export async function inspectMediaFile(file: File): Promise<MediaInspectionResul
     });
 
     const subtitleStreams: SubtitleStreamInfo[] = mkv.subtitleRawTracks.map((st, idx) =>
-      formatMkvSubtitleInfo(st.codecId, st.trackNumber || idx + 1, st.language, st.name)
+      formatMkvSubtitleInfo(
+        st.codecId,
+        st.trackNumber || idx + 1,
+        st.language,
+        st.name,
+        st.isDefault,
+        st.isForced
+      )
     );
 
     const isWebm = mkv.isWebm || ext === 'webm';

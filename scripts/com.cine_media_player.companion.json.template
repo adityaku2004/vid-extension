@@ -1,0 +1,9 @@
+{
+  "name": "com.cine_media_player.companion",
+  "description": "Cine Media Player optional local FFmpeg Native Messaging host",
+  "path": "/ABSOLUTE/PATH/TO/cine-media-player/scripts/native-messaging-host.mjs",
+  "type": "stdio",
+  "allowed_extensions": [
+    "cine-media-player@extension.local"
+  ]
+}

@@ -10,10 +10,11 @@ import {
 import { SAMPLE_VIDEOS } from './utils/sampleMedia';
 import { parseSRT } from './utils/srtParser';
 import { parseVTT } from './utils/vttParser';
-import { parseASS } from './utils/assParser';
+import { parseASSWithStyles } from './utils/assParser';
 import { extractMkvSubtitles, isMkvContainer } from './utils/mkvSubtitleParser';
 import { inspectMediaFile } from './utils/codecInspector';
 import { evaluateBrowserCompatibility, buildProcessingDecision } from './utils/codecCompatibility';
+import { probeWebCodecsSupport, selectOptimalPlaybackBackend } from './utils/playbackEngine';
 import { lookupCachedConversion, DEFAULT_COMPANION_URL } from './utils/conversionEngine';
 import { cleanTitleFromFilename, generateId, isVideoFile, isSubtitleFile } from './utils/fileHelpers';
 import { formatTime } from './utils/formatTime';
@@ -66,6 +67,8 @@ const DEFAULT_SUBTITLE_SETTINGS: SubtitleSettings = {
   backgroundOpacity: 0.6,
   position: 'bottom',
   font: 'sans',
+  outline: 'thin',
+  preserveAssStyles: true,
   bottomOffset: 24,
   syncOffset: 0
 };
@@ -361,7 +364,7 @@ export default function App() {
           let cues = [];
 
           if (nameLower.endsWith('.ass') || nameLower.endsWith('.ssa')) {
-            cues = parseASS(text);
+            cues = parseASSWithStyles(text).cues;
           } else if (nameLower.endsWith('.srt') || nameLower.endsWith('.sub') || nameLower.endsWith('.sbv')) {
             cues = parseSRT(text);
           } else {
@@ -373,6 +376,7 @@ export default function App() {
               id: generateId(),
               label: subFile.name.replace(/\.[^/.]+$/, ''),
               language: 'custom',
+              format: nameLower.endsWith('.ass') ? 'ASS' : nameLower.endsWith('.ssa') ? 'SSA' : nameLower.endsWith('.vtt') ? 'WebVTT' : 'SRT',
               isCustom: true,
               cues
             });
@@ -448,6 +452,21 @@ export default function App() {
             }
           }
 
+          let activeBackend: import('./types/codec').PlaybackBackendType = 'native';
+          if (inspection && decision) {
+            try {
+              const wc = await probeWebCodecsSupport(inspection);
+              activeBackend = selectOptimalPlaybackBackend(decision, wc, false);
+            } catch {
+              activeBackend = decision.action === 'play-direct' ? 'native' : 'software-transcode';
+            }
+          }
+
+          const defaultSub =
+            combinedSubs.find((s) => s.isDefault) ||
+            combinedSubs.find((s) => s.isForced) ||
+            combinedSubs[0];
+
           newItems.push({
             id: generateId(),
             title: cleanTitleFromFilename(file.name),
@@ -481,10 +500,11 @@ export default function App() {
               originalSourceUrl: usedCache ? objectUrl : undefined,
               originalFileRef: file,
               usedConversionEncoder: usedEncoder,
-              conversionCacheKey: cacheKey
+              conversionCacheKey: cacheKey,
+              activeBackend: usedCache ? 'companion' : activeBackend
             },
             subtitleTracks: combinedSubs,
-            selectedSubtitleTrackId: combinedSubs.length > 0 ? combinedSubs[0].id : null
+            selectedSubtitleTrackId: defaultSub ? defaultSub.id : null
           });
         }
 

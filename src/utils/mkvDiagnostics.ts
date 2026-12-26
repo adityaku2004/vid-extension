@@ -8,6 +8,8 @@ export interface MkvTrackDetails {
   codecId: string;
   name?: string;
   language?: string;
+  isDefault?: boolean;
+  isForced?: boolean;
   // Video-specific
   pixelWidth?: number;
   pixelHeight?: number;
@@ -432,7 +434,8 @@ export async function inspectAndDiagnoseMkv(file: File | Blob, filename: string 
             const currentTrack: MkvTrackDetails = {
               trackNumber: 0,
               trackType: 0,
-              codecId: ''
+              codecId: '',
+              isDefault: true
             };
             let codecPrivate: Uint8Array | undefined;
 
@@ -457,6 +460,10 @@ export async function inspectAndDiagnoseMkv(file: File | Blob, filename: string 
                 currentTrack.name = readUtf8(data, entryOffset, fieldSize.size);
               } else if (fieldId.id === 0x22B59C || fieldId.id === 0x22B59D) {
                 currentTrack.language = readUtf8(data, entryOffset, fieldSize.size).toLowerCase();
+              } else if (fieldId.id === 0x88) {
+                currentTrack.isDefault = readUint(data, entryOffset, fieldSize.size) === 1;
+              } else if (fieldId.id === 0x55AA) {
+                currentTrack.isForced = readUint(data, entryOffset, fieldSize.size) === 1;
               } else if (fieldId.id === 0x23E383) {
                 currentTrack.defaultDurationNs = readUint(data, entryOffset, fieldSize.size);
                 if (currentTrack.defaultDurationNs > 0) {
@@ -623,10 +630,26 @@ export async function inspectAndDiagnoseMkv(file: File | Blob, filename: string 
       const trackName = item.track.name
         ? `${item.track.name} [MKV Embedded]`
         : `${langLabel} (Track ${subIdx}) [MKV Embedded]`;
+      const formatBadge = item.track.codecId.includes('ASS')
+        ? 'ASS'
+        : item.track.codecId.includes('SSA')
+          ? 'SSA'
+          : item.track.codecId.includes('WEBVTT')
+            ? 'WebVTT'
+            : item.track.codecId.includes('PGS')
+              ? 'PGS'
+              : item.track.codecId.includes('VOBSUB')
+                ? 'VobSub'
+                : 'SRT';
       subtitleTracks.push({
         id: `mkv-sub-${item.track.trackNumber}-${generateId()}`,
         label: trackName,
         language: lang,
+        format: formatBadge,
+        codecId: item.track.codecId,
+        trackNumber: item.track.trackNumber,
+        isDefault: item.track.isDefault,
+        isForced: item.track.isForced,
         isCustom: false,
         cues: []
       });

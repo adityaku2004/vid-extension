@@ -28,6 +28,10 @@ import {
   buildProcessingDecision,
   detectBrowserLabel
 } from '../../utils/codecCompatibility';
+import {
+  extractSubtitlesViaCompanion,
+  probeWebCodecsSupport
+} from '../../utils/playbackEngine';
 import { useVideoPlayer } from '../../hooks/useVideoPlayer';
 import { useFullscreen } from '../../hooks/useFullscreen';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
@@ -119,6 +123,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [isDiagnosticOpen, setIsDiagnosticOpen] = useState(false);
   const [backendInfo, setBackendInfo] = useState<ConversionBackendInfo | null>(null);
   const [conversionJob, setConversionJob] = useState<ConversionJobState | null>(null);
+  const [isExtractingSubs, setIsExtractingSubs] = useState(false);
 
   const conversionQuality: ConversionQuality = settings.conversionQuality || 'balanced';
   const companionUrl = settings.conversionCompanionUrl || DEFAULT_COMPANION_URL;
@@ -161,11 +166,13 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     setError,
     activeCue,
     isAudioOnly,
+    audioSyncOffset,
     togglePlay,
     play,
     seekTo,
     seekRelative,
     updateVolume,
+    updateAudioSyncOffset,
     changePlaybackRate,
     togglePip
   } = useVideoPlayer({
@@ -283,7 +290,8 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           originalFileRef: origFile,
           originalSourceUrl: origUrl,
           usedConversionEncoder: usedEncoder,
-          conversionCacheKey: cacheKey
+          conversionCacheKey: cacheKey,
+          activeBackend: usedEncoder === 'libx264' ? 'software-transcode' : 'companion'
         }
       };
 
@@ -349,6 +357,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
         quality: conversionQuality,
         preferHardwareAccel,
         preserveSubtitles: options?.preserveSubtitles ?? true,
+        audioTrackIndex: currentVideo.selectedAudioTrackIndex,
         maxCacheMB: cacheLimitMB,
         signal: controller.signal,
         onStateChange: setConversionJob
@@ -457,6 +466,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
       metadata: {
         ...currentVideo.metadata,
         convertedFromOriginal: false,
+        activeBackend: 'native',
         hasUnsupportedVideoCodec: currentVideo.metadata?.compatibility?.video === 'unsupported',
         isAudioOnly: currentVideo.metadata?.compatibility?.video === 'unsupported'
       }
@@ -464,6 +474,89 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
     setIsDiagnosticOpen(false);
     onShowToast('Switched back to original media file');
   }, [currentVideo, onUpdateCurrentVideo, onShowToast]);
+
+  const handleDecodeSoftware = useCallback(async () => {
+    if (!currentVideo) return;
+    const inspection = currentVideo.metadata?.inspection;
+    if (inspection) {
+      const wc = await probeWebCodecsSupport(inspection);
+      if (!wc.videoDecoderSupported) {
+        onShowToast(wc.note);
+      }
+    }
+    const info = backendInfo?.available ? backendInfo : await refreshBackend();
+    if (info.available) {
+      onShowToast('Starting software libx264 conversion via local companion...');
+      await handleStartConversion({ forceAction: 'video-transcode' });
+    } else {
+      setIsDiagnosticOpen(true);
+    }
+  }, [currentVideo, backendInfo, refreshBackend, handleStartConversion, onShowToast]);
+
+  const handleSelectVideoTrack = useCallback(
+    (index: number) => {
+      if (!currentVideo || !onUpdateCurrentVideo) return;
+      onUpdateCurrentVideo({ ...currentVideo, selectedVideoTrackIndex: index });
+      const vt = currentVideo.metadata?.inspection?.videoStreams[index];
+      onShowToast(`Selected video stream #${index + 1}${vt?.codec ? ` (${vt.codec})` : ''}`);
+    },
+    [currentVideo, onUpdateCurrentVideo, onShowToast]
+  );
+
+  const handleSelectAudioTrack = useCallback(
+    (index: number) => {
+      if (!currentVideo || !onUpdateCurrentVideo) return;
+      // Switch live HTMLMediaElement.audioTracks if supported by browser (e.g. Safari/Firefox pref)
+      const mediaEl = videoRef.current as (HTMLVideoElement & {
+        audioTracks?: ArrayLike<{ enabled: boolean }>;
+      }) | null;
+      if (mediaEl?.audioTracks && mediaEl.audioTracks.length > index) {
+        for (let i = 0; i < mediaEl.audioTracks.length; i++) {
+          mediaEl.audioTracks[i].enabled = i === index;
+        }
+        onUpdateCurrentVideo({ ...currentVideo, selectedAudioTrackIndex: index });
+        onShowToast(`Switched to audio track #${index + 1}`);
+        return;
+      }
+
+      onUpdateCurrentVideo({ ...currentVideo, selectedAudioTrackIndex: index });
+      if (backendInfo?.available && (currentVideo.metadata?.originalFileRef || currentVideo.originalFile)) {
+        onShowToast(`Audio track #${index + 1} selected — re-convert in Diagnose to remux this track`);
+      } else {
+        onShowToast(`Audio track #${index + 1} noted (browser lacks native audioTracks switching)`);
+      }
+    },
+    [currentVideo, onUpdateCurrentVideo, videoRef, backendInfo, onShowToast]
+  );
+
+  const handleExtractSubtitlesViaCompanion = useCallback(async () => {
+    if (!currentVideo || !onUpdateCurrentVideo) return;
+    const sourceFile = currentVideo.metadata?.originalFileRef || currentVideo.originalFile;
+    if (!sourceFile) return;
+    setIsExtractingSubs(true);
+    try {
+      const extracted = await extractSubtitlesViaCompanion(sourceFile, companionUrl);
+      if (extracted.length > 0) {
+        const merged = [
+          ...extracted,
+          ...currentVideo.subtitleTracks.filter((t) => t.isCustom)
+        ];
+        onUpdateCurrentVideo({
+          ...currentVideo,
+          subtitleTracks: merged,
+          selectedSubtitleTrackId: merged[0].id
+        });
+        onUpdateSubtitleSettings({ enabled: true });
+        onShowToast(`Extracted ${extracted.length} full subtitle track${extracted.length > 1 ? 's' : ''}`);
+      } else {
+        onShowToast('No extractable text subtitle tracks found.');
+      }
+    } catch (err) {
+      onShowToast((err as Error)?.message || 'Subtitle extraction failed.');
+    } finally {
+      setIsExtractingSubs(false);
+    }
+  }, [currentVideo, onUpdateCurrentVideo, companionUrl, onUpdateSubtitleSettings, onShowToast]);
 
   // Handle Controls Auto-hide on mouse inactivity
   const showControlsTemporarily = useCallback(() => {
@@ -631,6 +724,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           conversionJob={conversionJob}
           backendInfo={backendInfo}
           onStartConversion={() => handleStartConversion()}
+          onDecodeSoftware={handleDecodeSoftware}
           onCancelConversion={handleCancelConversion}
           onLoadConvertedFile={handleLoadConvertedFile}
           onOpenDiagnostic={() => setIsDiagnosticOpen(true)}
@@ -790,6 +884,14 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           onToggleBookmarks={onToggleBookmarks}
           onQuickAddBookmark={handleQuickAddBookmark}
           onTakeScreenshot={handleTakeScreenshot}
+          audioSyncOffset={audioSyncOffset}
+          companionAvailable={Boolean(backendInfo?.available)}
+          isExtractingSubs={isExtractingSubs}
+          onSelectVideoTrack={handleSelectVideoTrack}
+          onSelectAudioTrack={handleSelectAudioTrack}
+          onChangeAudioSyncOffset={updateAudioSyncOffset}
+          onExtractSubtitlesViaCompanion={handleExtractSubtitlesViaCompanion}
+          onOpenDiagnostic={() => setIsDiagnosticOpen(true)}
           onSelectBookmark={(bm) => {
             seekTo(bm.timestamp);
             onSelectBookmark?.(bm);

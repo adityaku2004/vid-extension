@@ -41,6 +41,8 @@ export interface VideoStreamInfo {
   aspectRatio?: string;
   language?: string;
   title?: string;
+  isDefault?: boolean;
+  isForced?: boolean;
   mimeCodecString?: string; // RFC 6381 string for browser probing
   compatibility: CompatibilityLevel;
   compatibilityNote?: string;
@@ -68,6 +70,8 @@ export interface AudioStreamInfo {
   sampleRate?: number;
   bitDepth?: number;
   bitrate?: number; // bps
+  isDefault?: boolean;
+  isForced?: boolean;
   mimeCodecString?: string;
   compatibility: CompatibilityLevel;
   compatibilityNote?: string;
@@ -80,6 +84,8 @@ export interface SubtitleStreamInfo {
   language?: string;
   title?: string;
   isTextBased: boolean;
+  isDefault?: boolean;
+  isForced?: boolean;
   canCopyToMp4: boolean;
   preservationNote: string;
 }
@@ -151,8 +157,23 @@ export interface ProcessingDecision {
   hardwareEncoder?: string | null;
 }
 
+export type PlaybackBackendType =
+  | 'native'
+  | 'remux'
+  | 'webcodecs'
+  | 'software-transcode'
+  | 'companion';
+
+export interface WebCodecsProbeReport {
+  apiAvailable: boolean;
+  videoDecoderSupported: boolean | null;
+  audioDecoderSupported: boolean | null;
+  hardwareAccelerated: boolean | null;
+  note: string;
+}
+
 export interface ConversionBackendInfo {
-  type: 'companion' | 'none';
+  type: 'companion' | 'native-messaging' | 'none';
   url: string;
   available: boolean;
   ffmpegVersion?: string;

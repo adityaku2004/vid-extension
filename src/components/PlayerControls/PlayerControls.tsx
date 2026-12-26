@@ -16,7 +16,8 @@ import {
   Sparkles,
   Bookmark,
   BookmarkPlus,
-  Camera
+  Camera,
+  Layers
 } from 'lucide-react';
 import { PlaylistItem, PlayerSettings, SubtitleSettings, AspectRatioMode, VideoBookmark } from '../../types';
 import { formatTime, formatRemainingTime } from '../../utils/formatTime';
@@ -24,6 +25,7 @@ import { Timeline } from '../Timeline/Timeline';
 import { VolumeControl } from '../VolumeControl/VolumeControl';
 import { PlaybackSpeedMenu } from '../PlaybackSpeed/PlaybackSpeedMenu';
 import { SubtitleMenu } from '../SubtitleMenu/SubtitleMenu';
+import { StreamManagerMenu } from '../VideoPlayer/StreamManagerMenu';
 import { Tooltip } from '../Common/Tooltip';
 
 interface PlayerControlsProps {
@@ -59,6 +61,14 @@ interface PlayerControlsProps {
   onQuickAddBookmark?: () => void;
   onSelectBookmark?: (bookmark: VideoBookmark) => void;
   onTakeScreenshot?: () => void;
+  audioSyncOffset?: number;
+  companionAvailable?: boolean;
+  isExtractingSubs?: boolean;
+  onSelectVideoTrack?: (index: number) => void;
+  onSelectAudioTrack?: (index: number) => void;
+  onChangeAudioSyncOffset?: (seconds: number) => void;
+  onExtractSubtitlesViaCompanion?: () => void;
+  onOpenDiagnostic?: () => void;
 }
 
 export const PlayerControls: React.FC<PlayerControlsProps> = ({
@@ -93,10 +103,19 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   onToggleBookmarks,
   onQuickAddBookmark,
   onSelectBookmark,
-  onTakeScreenshot
+  onTakeScreenshot,
+  audioSyncOffset = 0,
+  companionAvailable = false,
+  isExtractingSubs = false,
+  onSelectVideoTrack,
+  onSelectAudioTrack,
+  onChangeAudioSyncOffset,
+  onExtractSubtitlesViaCompanion,
+  onOpenDiagnostic
 }) => {
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
   const [showSubMenu, setShowSubMenu] = useState(false);
+  const [showStreamMenu, setShowStreamMenu] = useState(false);
   const [showRemainingTime, setShowRemainingTime] = useState(settings.showRemainingTime ?? false);
 
   const formattedCurrentTime = formatTime(currentTime, duration >= 3600);
@@ -292,6 +311,45 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             </button>
           </Tooltip>
 
+          {/* Streams & Audio/Video Track Manager */}
+          {onOpenDiagnostic && onChangeAudioSyncOffset && (
+            <div className="relative">
+              <Tooltip content="Streams & Audio Tracks">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowStreamMenu(!showStreamMenu);
+                    setShowSubMenu(false);
+                    setShowSpeedMenu(false);
+                  }}
+                  aria-label="Streams and tracks menu"
+                  className={`p-2 rounded-xl transition-colors flex items-center gap-1 ${
+                    showStreamMenu
+                      ? 'text-cyan-400 bg-cyan-500/20 border border-cyan-500/40'
+                      : 'text-gray-300 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Layers className="w-4 h-4" />
+                </button>
+              </Tooltip>
+
+              <StreamManagerMenu
+                isOpen={showStreamMenu}
+                onClose={() => setShowStreamMenu(false)}
+                currentVideo={currentVideo}
+                audioSyncOffset={audioSyncOffset}
+                companionAvailable={companionAvailable}
+                isExtractingSubs={isExtractingSubs}
+                onSelectVideoTrack={onSelectVideoTrack}
+                onSelectAudioTrack={onSelectAudioTrack}
+                onSelectSubtitleTrack={onSelectSubtitleTrack}
+                onChangeAudioSyncOffset={onChangeAudioSyncOffset}
+                onExtractSubtitlesViaCompanion={onExtractSubtitlesViaCompanion}
+                onOpenDiagnostic={onOpenDiagnostic}
+              />
+            </div>
+          )}
+
           {/* Subtitles Menu Button */}
           <div className="relative">
             <Tooltip content="Subtitles / Closed Captions" shortcut="C">
@@ -300,6 +358,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                 onClick={() => {
                   setShowSubMenu(!showSubMenu);
                   setShowSpeedMenu(false);
+                  setShowStreamMenu(false);
                 }}
                 aria-label="Subtitles menu"
                 className={`p-2 rounded-xl transition-colors flex items-center gap-1 ${
