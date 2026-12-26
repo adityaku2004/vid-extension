@@ -5,10 +5,23 @@ import { withBase } from 'vitepress';
 <template>
   <div class="cine-timeline-list">
     <div class="cine-timeline-item">
-      <div class="cine-tl-badge live">v1.1.0 · Current Release</div>
+      <div class="cine-tl-badge live">v1.2.0 · Current Release</div>
+      <h4>Universal MKV Playback Engine &amp; Codec Compatibility</h4>
+      <p>
+        Declared in <code>package.json</code>, <code>manifest.firefox.json</code>, and <code>manifest.chrome.json</code>. Ships standalone Web SPA (<code>dist/</code>), Chromium MV3 (<code>dist-chrome/</code>), Firefox MV2 (<code>dist-firefox/</code>), and automated PKZip packaging (<code>release/cine-media-player-v1.2.0.xpi</code>).
+      </p>
+      <ul>
+        <li>Multi-tier MKV playback engine (native, remux, WebCodecs probe, local FFmpeg companion, and optional Firefox Native Messaging host)</li>
+        <li>Stream Manager popover with live Web Audio sync delay (<code>0–3.0s</code>) and Matroska Default/Forced flags</li>
+        <li>Safe structured ASS/SSA/SRT/WebVTT subtitle styling, extraction, and HEVC Main/Main 10 conversion caching (IndexedDB v4)</li>
+      </ul>
+    </div>
+
+    <div class="cine-timeline-item">
+      <div class="cine-tl-badge">v1.1.0 · Previous Release</div>
       <h4>Smart Media Library, Timeline Preview &amp; Seeking Fixes</h4>
       <p>
-        Declared in <code>package.json</code>, <code>manifest.firefox.json</code>, and <code>manifest.chrome.json</code>. Ships standalone Web SPA (<code>dist/</code>), Chromium MV3 (<code>dist-chrome/</code>), Firefox MV2 (<code>dist-firefox/</code>), and automated PKZip packaging (<code>release/cine-media-player-v1.1.0.xpi</code>).
+        Ships standalone Web SPA (<code>dist/</code>), Chromium MV3 (<code>dist-chrome/</code>), Firefox MV2 (<code>dist-firefox/</code>), and automated PKZip packaging (<code>release/cine-media-player-v1.1.0.xpi</code>).
       </p>
       <ul>
         <li>Plex-inspired Media Library (IndexedDB v3) with Featured Hero, TV Shows, Playlists, Collections, and Library Settings</li>

@@ -134,6 +134,6 @@ Use this guide to diagnose playback, MKV, subtitle, audio, and extension issues 
 If an issue persists after trying the steps above, open an issue on GitHub with:
 1. Browser name and exact version (e.g., Firefox 133.0, Chrome 131).
 2. Operating system (Windows, macOS, Linux).
-3. Extension version (`1.1.0`) and installation method (`AMO`, `about:debugging`, `.xpi`, or unpacked MV3).
+3. Extension version (`1.2.0`) and installation method (`AMO`, `about:debugging`, `.xpi`, or unpacked MV3).
 4. Any console errors from `about:debugging` → **Inspect** or DevTools Console (`F12`).
 5. Video container/codec details (if applicable, copied from `CodecDiagnosticModal`).

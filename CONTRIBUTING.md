@@ -51,7 +51,7 @@ npm run build:xpi
 npm run build:all
 
 # Run Mozilla AMO linter against the generated XPI
-npx addons-linter release/cine-media-player-v1.1.0.xpi
+npx addons-linter release/cine-media-player-v1.2.0.xpi
 
 # Run VitePress documentation server locally
 npm --prefix docs run docs:dev
@@ -97,7 +97,7 @@ Keep unrelated changes out of the same commit.
    ```bash
    npm run lint
    npm run build:all
-   npx addons-linter release/cine-media-player-v1.1.0.xpi
+   npx addons-linter release/cine-media-player-v1.2.0.xpi
    ```
    If you modified `docs/`, also run:
    ```bash

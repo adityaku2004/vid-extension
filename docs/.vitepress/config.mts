@@ -64,7 +64,7 @@ export default defineConfig({
         name: 'Cine Media Player',
         applicationCategory: 'MultimediaApplication',
         operatingSystem: 'Firefox, Chrome, Chromium',
-        softwareVersion: '1.1.0',
+        softwareVersion: '1.2.0',
         license: 'https://opensource.org/licenses/MIT',
         description: siteDescription,
         offers: {

@@ -1,8 +1,8 @@
 # Roadmap
 
-The roadmap below clearly distinguishes **already shipped capabilities (`v1.1.0`)** from **planned future enhancements** identified directly from architecture notes and partial UI surfaces in the codebase.
+The roadmap below clearly distinguishes **already shipped capabilities (`v1.2.0`)** from **planned future enhancements** identified directly from architecture notes and partial UI surfaces in the codebase.
 
-## Implemented Today (`v1.1.0`)
+## Implemented Today (`v1.2.0`)
 
 - Cross-browser extension packaging (**Firefox MV2 + `.xpi`**, **Chromium MV3**, and **Standalone Web SPA**)
 - Smart Media Library (`CineMediaPlayerDB` v3) with Featured Hero banner, TV Shows & episode grouping, custom Playlists, Collections, and sequential queue autoplay

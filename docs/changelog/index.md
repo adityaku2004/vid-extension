@@ -6,9 +6,26 @@ All notable releases of **Cine Media Player** are documented here in reverse chr
 
 ---
 
+## v1.2.0 — Universal MKV Playback Engine & Codec Compatibility
+
+**Release Date:** 2026-12-25 (Current Repository Release `1.2.0`)
+**Targets:** Mozilla Firefox (Manifest V2, Gecko `109.0+`), Chromium (Manifest V3), Standalone Web App (`dist/`)
+
+### Added
+- **Universal MKV Playback Engine**: Added multi-tier playback backend selection (`src/utils/playbackEngine.ts`) across native HTML5, lossless remux, WebCodecs capability probing, local FFmpeg companion (`scripts/ffmpeg-companion.mjs`), and optional Firefox Native Messaging host (`scripts/native-messaging-host.mjs`, documented in `docs/NATIVE_COMPANION.md`).
+- **Stream Manager & Live Audio Sync**: Added `StreamManagerMenu.tsx` showing the active playback backend, video/audio/subtitle streams with `Default`/`Forced` badges, track selection, full subtitle extraction via companion, and live Web Audio `DelayNode` audio sync offset (`0–3.0s`).
+- **Intelligent Codec Detection & Conversion**: Added container/codec inspection (`codecInspector.ts`, `codecCompatibility.ts`, `conversionEngine.ts`) with IndexedDB v4 `conversionCache` and hardware-acceleration fallback to `libx264` for unsupported HEVC/H.265 (Main & Main 10), DTS, and mixed-codec MKV/MP4 files.
+- **Enhanced Subtitle Styling & Extraction**: Upgraded `assParser.ts`, `mkvSubtitleParser.ts`, `SubtitleOverlay.tsx`, and `SubtitleMenu.tsx` for safe structured ASS/SSA styling (`PlayResX`/`PlayResY`, `[V4+ Styles]`, colors, bold/italic/underline, alignment, `\pos`), outline presets, and Matroska `FlagDefault`/`FlagForced` track handling.
+
+### Improvements
+- **Companion Endpoints & Hardening**: Added `POST /probe`, `POST /extract-subtitles`, and `X-Audio-Track` selective audio mapping to `scripts/ffmpeg-companion.mjs`, plus DNS-rebinding `Host` checks, filename sanitization, odd-dimension padding, and aborted-upload cleanup.
+- **Packaging & Release Bump**: Updated repository, Firefox MV2 manifest, Chrome MV3 manifest, docs, and XPI packaging output to `v1.2.0` (`release/cine-media-player-v1.2.0.xpi`) while preserving Mozilla AMO `data_collection_permissions: { required: ["none"] }`.
+
+---
+
 ## v1.1.0 — Smart Media Library, Timeline Preview & Seeking Fixes
 
-**Release Date:** 2026-12-23 (Current Repository Release `1.1.0`)
+**Release Date:** 2026-12-23 (Previous Release `1.1.0`)
 **Targets:** Mozilla Firefox (Manifest V2, Gecko `109.0+`), Chromium (Manifest V3), Standalone Web App (`dist/`)
 
 ### Added
